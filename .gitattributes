@@ -1,0 +1,9 @@
+# 统一换行符：源码进仓库用 LF，Windows 批处理检出时必须是 CRLF（GBK+CRLF 是本机约定）
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.js text eol=lf
+*.toml text eol=lf
+*.bat text eol=crlf
+*.png binary

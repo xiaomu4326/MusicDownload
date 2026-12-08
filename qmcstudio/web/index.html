@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QMC Studio · 音乐解密与歌词</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --bg-soft: #151a22;
+    --bg-card: #171d26;
+    --line: #232c39;
+    --line-soft: #1c242f;
+    --text: #e6edf6;
+    --text-dim: #93a1b3;
+    --text-faint: #64748b;
+    --accent: #4ea1ff;
+    --accent-dim: #2d6fb8;
+    --ok: #3ddc97;
+    --warn: #f6c453;
+    --err: #ff6b6b;
+    --radius: 12px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 15% -10%, #16243a 0%, transparent 60%), var(--bg);
+    color: var(--text);
+    font: 14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+
+  header.top {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); margin-bottom: 18px;
+  }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto;
+    background: linear-gradient(140deg, #4ea1ff, #7d5cff 55%, #ff77c8);
+    display: grid; place-items: center; font-size: 19px; box-shadow: 0 6px 18px rgba(78,161,255,.28);
+  }
+  .title { font-size: 17px; font-weight: 650; letter-spacing: .2px; }
+  .title small { color: var(--text-faint); font-weight: 400; margin-left: 8px; }
+  .badges { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .badge {
+    font-size: 12px; padding: 4px 9px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .badge.on { color: var(--ok); border-color: rgba(61,220,151,.35); background: rgba(61,220,151,.08); }
+  .badge.off { color: var(--text-faint); }
+  .badge.mid { color: var(--warn); border-color: rgba(246,196,83,.3); background: rgba(246,196,83,.07); }
+
+  nav.tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+  .tab-btn {
+    padding: 9px 16px; border-radius: 10px; border: 1px solid transparent;
+    background: transparent; color: var(--text-dim); cursor: pointer;
+    font: inherit; font-weight: 600; transition: .15s;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--bg-soft); }
+  .tab-btn.active {
+    color: #fff; background: linear-gradient(180deg, rgba(78,161,255,.18), rgba(78,161,255,.07));
+    border-color: rgba(78,161,255,.42);
+  }
+
+  .card {
+    background: var(--bg-card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .12em;
+    color: var(--text-faint); margin: 0 0 14px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card h2 .hint { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+
+  label.field { display: block; margin-bottom: 12px; }
+  label.field > span { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; }
+  input[type=text], select, textarea {
+    width: 100%; background: #10151c; color: var(--text);
+    border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
+    font: inherit; outline: none; transition: .15s;
+  }
+  input[type=text]:focus, select:focus, textarea:focus {
+    border-color: var(--accent-dim); box-shadow: 0 0 0 3px rgba(78,161,255,.12);
+  }
+  textarea { min-height: 240px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.65; }
+  select { cursor: pointer; }
+
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1 1 auto; min-width: 0; }
+  .row > .shrink { flex: 0 0 auto; }
+
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 9px;
+    padding: 9px 16px; border: 1px solid var(--line); background: var(--bg-soft);
+    color: var(--text); transition: .15s; white-space: nowrap;
+  }
+  button:hover:not(:disabled) { border-color: var(--line); background: #1d2530; }
+  button.primary {
+    background: linear-gradient(180deg, #4ea1ff, #2f7fd6); border-color: #2f7fd6; color: #fff;
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.small { padding: 5px 10px; font-size: 12px; }
+
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 14px; }
+  .checks label { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-dim); cursor: pointer; }
+  .checks input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+  details.advanced { margin: 6px 0 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+  details.advanced summary {
+    cursor: pointer; color: var(--text-dim); font-size: 13px; font-weight: 600;
+    list-style: none; user-select: none;
+  }
+  details.advanced summary::-webkit-details-marker { display: none; }
+  details.advanced summary::before { content: "▸ "; color: var(--text-faint); }
+  details.advanced[open] summary::before { content: "▾ "; }
+  details.advanced .inner { padding-top: 14px; }
+
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1 1 auto; }
+
+  .bar { height: 6px; background: #0c1118; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4ea1ff, #7d5cff); transition: width .25s; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th { color: var(--text-faint); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; }
+  tbody tr:hover { background: rgba(255,255,255,.02); }
+  td.name { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; word-break: break-all; }
+  td.msg { color: var(--text-dim); font-size: 12.5px; }
+  .st { font-weight: 700; font-size: 12px; white-space: nowrap; }
+  .st.converted { color: var(--ok); }
+  .st.failed { color: var(--err); }
+  .st.skipped { color: var(--text-faint); }
+  .st.running { color: var(--accent); }
+  .st.pending { color: var(--text-faint); }
+  .st.cancelled { color: var(--warn); }
+
+  .notes { color: var(--text-faint); font-size: 11.5px; margin-top: 3px; }
+  .empty { color: var(--text-faint); padding: 22px 4px; text-align: center; font-size: 13px; }
+
+  pre.log {
+    margin: 0; padding: 12px; background: #0b1016; border: 1px solid var(--line-soft);
+    border-radius: 10px; max-height: 260px; overflow: auto; color: var(--text-dim);
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px; white-space: pre-wrap;
+  }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: -4px 0 12px; }
+  .chip {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--bg-soft); color: var(--text-dim);
+  }
+  .chip:hover { border-color: var(--accent-dim); color: var(--text); }
+
+  .hits { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow: auto; }
+  .hit {
+    display: flex; gap: 10px; align-items: baseline; padding: 9px 11px; cursor: pointer;
+    border: 1px solid var(--line-soft); border-radius: 10px; background: #131922;
+    transition: .12s;
+  }
+  .hit:hover { border-color: var(--accent-dim); }
+  .hit.active { border-color: var(--accent); background: rgba(78,161,255,.09); }
+  .hit .t { font-weight: 600; }
+  .hit .a { color: var(--text-dim); font-size: 12.5px; }
+  .hit .al { color: var(--text-faint); font-size: 12px; margin-left: auto; text-align: right; }
+
+  dialog {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card);
+    color: var(--text); padding: 0; width: min(680px, 92vw); box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  dialog::backdrop { background: rgba(4, 8, 14, .72); backdrop-filter: blur(2px); }
+  .dlg-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .dlg-body { padding: 14px 18px; max-height: 55vh; overflow: auto; }
+  .dlg-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+  .crumbs { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--text-dim); overflow: hidden; }
+  .crumbs b { font-weight: 600; color: var(--text); }
+  .entry {
+    display: flex; gap: 10px; align-items: center; padding: 7px 9px; border-radius: 8px;
+    cursor: pointer; font-size: 13px; word-break: break-all;
+  }
+  .entry:hover { background: #1d2530; }
+  .entry .ico { width: 16px; flex: 0 0 auto; opacity: .8; }
+  .drives { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: #1b2431; border: 1px solid var(--line); color: var(--text);
+    padding: 10px 18px; border-radius: 10px; box-shadow: var(--shadow);
+    opacity: 0; pointer-events: none; transition: .22s; z-index: 99; font-size: 13px;
+    max-width: 80vw;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.err { border-color: rgba(255,107,107,.5); color: #ffd7d7; }
+
+  .hidden { display: none !important; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .kv { display: flex; gap: 8px; font-size: 12.5px; color: var(--text-dim); flex-wrap: wrap; }
+  .kv b { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">♪</div>
+    <div class="title">QMC Studio <small>v__QMC_VERSION__ · 解密 + 歌词</small></div>
+    <div class="badges" id="badges"></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="convert">格式转换</button>
+    <button class="tab-btn" data-tab="lyrics">歌词</button>
+  </nav>
+
+  <!-- ============ 转换 ============ -->
+  <section id="tab-convert">
+    <div class="card">
+      <h2>要处理的音乐 <span class="hint">QQ 音乐（mflac / mgg / qmc* / tkm / bkc*）· 网易云 ncm · 酷狗（kgm / kgma / vpr / kgg）</span></h2>
+
+      <label class="field">
+        <span>源目录或文件（多个用 ; 分隔）</span>
+        <div class="row">
+          <input type="text" id="inPaths" placeholder="例如 C:\Users\你\Music\VipSongsDownload">
+          <button class="shrink" onclick="pickDir('inPaths')">浏览…</button>
+        </div>
+      </label>
+      <div class="chips" id="suggestChips"></div>
+
+      <label class="field">
+        <span>输出目录（留空＝与原文件同目录）</span>
+        <div class="row">
+          <input type="text" id="outDir" placeholder="例如 D:\Music\解密输出">
+          <button class="shrink" onclick="pickDir('outDir')">浏览…</button>
+        </div>
+      </label>
+
+      <div class="checks">
+        <label><input type="checkbox" id="recursive" checked> 递归子目录</label>
+        <label><input type="checkbox" id="writeTags" checked> 写入元数据（歌手/专辑/封面）</label>
+        <label><input type="checkbox" id="verify"> 转换后校验可播放（需 ffmpeg）</label>
+        <label><input type="checkbox" id="tryAllKeys" checked> 用密钥库逐个试解</label>
+        <label><input type="checkbox" id="keepName"> 保留原文件名</label>
+        <label><input type="checkbox" id="deleteSource"> 成功后删除加密源文件</label>
+        <label><input type="checkbox" id="frida"> 无密钥时借 QQ 音乐客户端（Frida）</label>
+      </div>
+
+      <details class="advanced">
+        <summary>高级选项</summary>
+        <div class="inner">
+          <div class="grid2">
+            <label class="field">
+              <span>重命名模板</span>
+              <input type="text" id="template" value="{artist} - {title}">
+            </label>
+            <label class="field">
+              <span>重名处理</span>
+              <select id="conflict">
+                <option value="suffix">自动加序号（推荐）</option>
+                <option value="skip">跳过已存在</option>
+                <option value="overwrite">直接覆盖</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>转码（可选，需要 ffmpeg）</span>
+              <select id="transcode">
+                <option value="">不转码（保持原格式）</option>
+                <option value="mp3">转成 MP3</option>
+                <option value="flac">转成 FLAC</option>
+                <option value="m4a">转成 M4A</option>
+                <option value="wav">转成 WAV</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>手动 EKey（一般不用填）</span>
+              <input type="text" id="ekey" placeholder="文件里没内嵌密钥时才有用">
+            </label>
+            <label class="field">
+              <span>QQ 音乐密钥库 / EKey 列表（可选）</span>
+              <div class="row">
+                <input type="text" id="keydb" placeholder="player_process_db 或 ekey.txt">
+                <button class="shrink" onclick="pickFile('keydb')">浏览…</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>酷狗 kgg 密钥库（只有 .kgg 需要；.kgm/.kgma/.vpr 免密钥）</span>
+              <div class="row">
+                <input type="text" id="kggKeys" placeholder="kgg.key（含 ShareFileItems 表的 SQLite）">
+                <button class="shrink" onclick="pickFile('kggKeys')">浏览…</button>
+              </div>
+            </label>
+          </div>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button onclick="doScan()">① 扫描文件</button>
+        <button class="primary" id="btnConvert" onclick="doConvert()" disabled>② 开始转换</button>
+        <button class="ghost" id="btnCancel" onclick="cancelJob()" disabled>取消</button>
+        <div class="spacer"></div>
+        <span class="kv" id="scanSummary"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>文件列表 <span class="hint" id="listHint"></span></h2>
+      <div id="fileArea" class="empty">先扫描一下，看看目录里有什么。</div>
+      <div class="bar hidden" id="progressBar"><i></i></div>
+    </div>
+
+    <div class="card">
+      <h2>日志</h2>
+      <pre class="log" id="convertLog">（等待开始）</pre>
+    </div>
+  </section>
+
+  <!-- ============ 歌词 ============ -->
+  <section id="tab-lyrics" class="hidden">
+    <div class="card">
+      <h2>搜索歌词</h2>
+      <div class="row">
+        <input type="text" id="lyricKeyword" placeholder="歌名 / 歌手，例如 夜に駆ける YOASOBI" onkeydown="if(event.key==='Enter')doSearch()">
+        <select id="lyricSource" class="shrink" style="flex:0 0 160px">
+          <option value="qq">QQ 音乐</option>
+          <option value="netease">网易云音乐</option>
+        </select>
+        <button class="primary shrink" onclick="doSearch()">搜索</button>
+      </div>
+      <div class="chips" style="margin-top:12px">
+        <span class="chip" onclick="useAudioForSearch()">用选中的音频文件搜索</span>
+      </div>
+      <div class="hits" id="hits"><div class="empty">输入关键词，回车搜索。</div></div>
+    </div>
+
+    <div class="card">
+      <h2>预览与保存</h2>
+      <div class="grid2">
+        <div>
+          <textarea id="lrcText" placeholder="选中搜索结果后，这里显示 LRC 内容"></textarea>
+          <div class="checks" style="margin-top:10px">
+            <label><input type="checkbox" id="mergeTrans" checked> 合并翻译（双语行）</label>
+            <label><input type="checkbox" id="embedLyric"> 同时写进音频标签</label>
+            <label><input type="checkbox" id="overwriteLrc"> 覆盖已有 .lrc</label>
+          </div>
+        </div>
+        <div>
+          <label class="field">
+            <span>保存到（留空＝与音频同名 .lrc）</span>
+            <input type="text" id="lrcTarget" placeholder="D:\Music\某首歌.lrc">
+          </label>
+          <label class="field">
+            <span>关联音频（可选）</span>
+            <div class="row">
+              <input type="text" id="lrcAudio" placeholder="选择音频文件，会自动算 .lrc 路径">
+              <button class="shrink" onclick="pickFile('lrcAudio')">浏览…</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>编码</span>
+            <select id="lrcEncoding">
+              <option value="utf-8">UTF-8（推荐）</option>
+              <option value="utf-8-sig">UTF-8 带 BOM（老播放器）</option>
+              <option value="gbk">GBK（部分车载/老软件）</option>
+            </select>
+          </label>
+          <div class="actions">
+            <button class="primary" onclick="saveLrc()">保存歌词</button>
+            <button class="ghost" onclick="previewAudio()">看音频信息</button>
+          </div>
+          <div class="kv" id="audioInfo" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>批量匹配 <span class="hint">扫一个目录，逐首搜索并写入同名 .lrc</span></h2>
+      <label class="field">
+        <span>音频目录</span>
+        <div class="row">
+          <input type="text" id="autoDir" placeholder="例如 D:\Music\解密输出">
+          <button class="shrink" onclick="pickDir('autoDir')">浏览…</button>
+        </div>
+      </label>
+      <div class="checks">
+        <label><input type="checkbox" id="autoRecursive" checked> 递归子目录</label>
+        <label><input type="checkbox" id="autoTranslate"> 合并翻译</label>
+        <label><input type="checkbox" id="autoEmbed"> 写进音频标签</label>
+        <label><input type="checkbox" id="autoOverwrite"> 覆盖已有 .lrc</label>
+      </div>
+      <div class="actions">
+        <button class="primary" id="btnAuto" onclick="doAutoLyrics()">开始匹配</button>
+        <button class="ghost" onclick="cancelJob()">取消</button>
+        <div class="spacer"></div>
+        <span class="kv" id="autoSummary"></span>
+      </div>
+      <div class="bar hidden" id="autoBar"><i></i></div>
+      <div id="autoArea" class="empty" style="margin-top:12px">还没有开始。</div>
+      <pre class="log" id="autoLog" style="margin-top:12px">（等待开始）</pre>
+    </div>
+  </section>
+</div>
+
+<dialog id="picker">
+  <div class="dlg-head">
+    <strong id="pickerTitle">选择</strong>
+    <div class="spacer"></div>
+    <button class="small ghost" onclick="document.getElementById('picker').close()">关闭</button>
+  </div>
+  <div class="dlg-body">
+    <div class="drives" id="pickerDrives"></div>
+    <div class="crumbs" id="pickerPath"></div>
+    <div id="pickerList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="primary" onclick="confirmPick()">选择这个文件夹</button>
+    <div class="spacer"></div>
+    <span class="kv" id="pickerNote"></span>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+
+<script>
+const TOKEN = "__QMC_TOKEN__";
+let state = null;
+let scanned = [];
+let activeJob = null;
+let pollTimer = null;
+let currentHit = null;
+let currentTranslation = "";
+let pickTarget = null;
+let pickMode = "dir";
+let pickCurrent = "";
+
+/* ---------- 基础 ---------- */
+async function api(path, body) {
+  const opt = {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "X-QMC-Token": TOKEN },
+  };
+  if (body !== undefined) {
+    opt.headers["Content-Type"] = "application/json";
+    opt.body = JSON.stringify(body);
+  }
+  const res = await fetch(path, opt);
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text.slice(0, 200) }; }
+  if (!res.ok && !data.error) data.error = "HTTP " + res.status;
+  return data;
+}
+
+function toast(message, isError) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.className = "show" + (isError ? " err" : "");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = ""; }, isError ? 6000 : 3000);
+}
+
+function esc(text) {
+  return String(text == null ? "" : text)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function humanSize(bytes) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes, i = 0;
+  while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+  return (i === 0 ? value.toFixed(0) : value.toFixed(1)) + units[i];
+}
+
+/* ---------- 启动 ---------- */
+async function boot() {
+  state = await api("/api/state");
+  renderBadges();
+  renderChips();
+  const initial = (location.hash || "").replace("#", "");
+  setTab(initial === "lyrics" ? "lyrics" : "convert");
+}
+
+function renderBadges() {
+  const box = document.getElementById("badges");
+  const bits = [];
+  const frida = state.frida || {};
+  bits.push(badge("密钥库", state.keyCount ? state.keyCount + " 条" : "未发现",
+                  state.keyCount ? "on" : "off"));
+  bits.push(badge("ffmpeg", state.ffprobe ? "可校验" : "未安装", state.ffprobe ? "on" : "off"));
+  bits.push(badge("Frida", frida.frida_installed
+      ? (frida.client_running ? "客户端运行中" : "客户端未开")
+      : "未安装",
+      frida.frida_installed && frida.client_running ? "on" : "mid"));
+  box.innerHTML = bits.join("");
+}
+
+function badge(label, value, cls) {
+  return `<span class="badge ${cls}">${esc(label)} · ${esc(value)}</span>`;
+}
+
+function renderChips() {
+  const box = document.getElementById("suggestChips");
+  const dirs = (state.suggestDirs || []).slice(0, 5);
+  box.innerHTML = dirs.map(d =>
+    `<span class="chip" data-path="${esc(d)}" title="${esc(d)}">${esc(shortPath(d))}</span>`
+  ).join("");
+}
+
+function shortPath(p) {
+  const parts = String(p).split(/[\\/]/).filter(Boolean);
+  if (parts.length <= 3) return p;
+  return "…\\" + parts.slice(-2).join("\\");
+}
+
+function setInput(id, value) { document.getElementById(id).value = value; }
+
+/* 建议目录：点一下同时填进「源目录」和「批量歌词目录」 */
+document.getElementById("suggestChips").addEventListener("click", (event) => {
+  const chip = event.target.closest(".chip[data-path]");
+  if (!chip) return;
+  const path = chip.dataset.path;
+  setInput("inPaths", path);
+  if (!document.getElementById("autoDir").value) setInput("autoDir", path);
+});
+
+/* ---------- 标签页 ---------- */
+function setTab(name) {
+  document.querySelectorAll(".tab-btn").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.tab === name));
+  document.getElementById("tab-convert").classList.toggle("hidden", name !== "convert");
+  document.getElementById("tab-lyrics").classList.toggle("hidden", name !== "lyrics");
+  if (location.hash !== "#" + name) {
+    history.replaceState(null, "", "#" + name);
+  }
+}
+document.querySelectorAll(".tab-btn").forEach(btn =>
+  btn.addEventListener("click", () => setTab(btn.dataset.tab)));
+
+/* ---------- 目录选择器 ---------- */
+function pickDir(inputId) { openPicker("dir", inputId); }
+function pickFile(inputId) { openPicker("file", inputId); }
+
+async function openPicker(mode, targetId) {
+  pickMode = mode;
+  pickTarget = targetId;
+  document.getElementById("pickerTitle").textContent = mode === "dir" ? "选择文件夹" : "选择文件";
+  document.getElementById("picker").showModal();
+  await browse(pickCurrent || "");
+}
+
+async function browse(path) {
+  const data = await api("/api/browse?token=" + encodeURIComponent(TOKEN) +
+                         "&path=" + encodeURIComponent(path || ""));
+  if (data.error) { toast(data.error, true); return; }
+  pickCurrent = data.path;
+  document.getElementById("pickerDrives").innerHTML =
+    (data.drives || []).map(d => `<span class="chip" data-goto="${esc(d)}">${esc(d)}</span>`).join("");
+  document.getElementById("pickerPath").innerHTML =
+    `<span class="chip" data-goto="${esc(data.parent || data.path)}">↑ 上级</span>` +
+    `<b class="mono">${esc(data.path)}</b>`;
+  document.getElementById("pickerNote").textContent = data.path;
+
+  const dirs = (data.dirs || []).map(d =>
+    `<div class="entry" data-goto="${esc(d.path)}"><span class="ico">📁</span><span>${esc(d.name)}</span></div>`);
+  const files = pickMode === "file"
+    ? (data.files || []).filter(f => /\.(mp3|flac|ogg|m4a|wav|ncm|mflac|mgg|qmc\w*|tkm|bkc\w*|kgm|kgma|kgg|vpr|db|txt|lrc)$/i.test(f.name))
+        .map(f => `<div class="entry" data-pick="${esc(f.path)}">
+          <span class="ico">🎵</span><span>${esc(f.name)}</span>
+          <span class="spacer"></span><span class="notes">${humanSize(f.size)}</span></div>`)
+    : [];
+  document.getElementById("pickerList").innerHTML =
+    (dirs.join("") + files.join("")) || `<div class="empty">空目录</div>`;
+}
+
+/* 目录浏览器里的点击全部走事件委托，路径里有引号/反斜杠也不会出错 */
+document.getElementById("pickerDrives").addEventListener("click", (event) => {
+  const el = event.target.closest("[data-goto]");
+  if (el) browse(el.dataset.goto);
+});
+document.getElementById("pickerPath").addEventListener("click", (event) => {
+  const el = event.target.closest("[data-goto]");
+  if (el) browse(el.dataset.goto);
+});
+document.getElementById("pickerList").addEventListener("click", (event) => {
+  const go = event.target.closest("[data-goto]");
+  if (go) { browse(go.dataset.goto); return; }
+  const file = event.target.closest("[data-pick]");
+  if (file) chooseFile(file.dataset.pick);
+});
+
+function chooseFile(path) {
+  document.getElementById(pickTarget).value = path;
+  document.getElementById("picker").close();
+  if (pickTarget === "lrcAudio") {
+    document.getElementById("lrcTarget").value = path.replace(/\.[^.\\/]+$/, "") + ".lrc";
+  }
+}
+
+function confirmPick() {
+  if (pickMode === "file") {
+    toast("请点一个文件；或者用「选择这个文件夹」把当前目录填进去", true);
+    return;
+  }
+  document.getElementById(pickTarget).value = pickCurrent;
+  document.getElementById("picker").close();
+  if (pickTarget === "autoDir") document.getElementById("autoDir").value = pickCurrent;
+}
+
+/* ---------- 转换 ---------- */
+function convertPayload() {
+  const paths = document.getElementById("inPaths").value
+    .split(";").map(s => s.trim()).filter(Boolean);
+  return {
+    paths,
+    recursive: document.getElementById("recursive").checked,
+    outDir: document.getElementById("outDir").value.trim(),
+  };
+}
+
+async function doScan() {
+  const payload = convertPayload();
+  if (!payload.paths.length) { toast("先填一个目录", true); return; }
+  document.getElementById("scanSummary").textContent = "扫描中…";
+  const data = await api("/api/scan", payload);
+  if (data.error) { toast(data.error, true); document.getElementById("scanSummary").textContent = ""; return; }
+  scanned = data.files || [];
+  renderFiles(scanned);
+  document.getElementById("scanSummary").textContent =
+    `识别到 ${scanned.length} 个文件`;
+  document.getElementById("btnConvert").disabled = scanned.length === 0;
+  document.getElementById("listHint").textContent = scanned.length ? "（还没开始转换）" : "";
+}
+
+function renderFiles(files) {
+  const area = document.getElementById("fileArea");
+  if (!files.length) {
+    area.className = "empty";
+    area.textContent = "这个目录里没有可转换的文件。";
+    return;
+  }
+  area.className = "";
+  const rows = files.map((f, i) => {
+    const status = f.status || "pending";
+    const notes = (f.notes && f.notes.length)
+      ? `<div class="notes">${esc(f.notes.slice(-2).join(" · "))}</div>` : "";
+    const outName = f.out ? `<span class="mono" style="font-size:12px">${esc(baseName(f.out))}</span>` : "";
+    const pct = typeof f.percent === "number" && status === "running"
+      ? ` <span class="notes">${f.percent.toFixed(0)}%</span>` : "";
+    const reveal = f.out
+      ? `<button class="small ghost" data-reveal="${esc(f.out)}">定位</button>`
+      : "";
+    return `<tr>
+      <td class="name">${esc(f.name)}${f.size ? `<div class="notes">${humanSize(f.size)}</div>` : ""}</td>
+      <td><span class="st ${status}">${statusLabel(status)}</span>${pct}</td>
+      <td class="msg">${esc(f.message || "")}${notes}</td>
+      <td class="name">${outName}</td>
+      <td style="width:70px;text-align:right">${reveal}</td>
+    </tr>`;
+  }).join("");
+  area.innerHTML = `<table><thead><tr>
+      <th>文件</th><th>状态</th><th>结果</th><th>输出</th><th></th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function statusLabel(status) {
+  return { pending: "待处理", running: "处理中", converted: "完成",
+           skipped: "跳过", failed: "失败", cancelled: "已取消" }[status] || status;
+}
+
+function baseName(path) {
+  const parts = String(path).split(/[\\/]/);
+  return parts[parts.length - 1];
+}
+
+async function doConvert() {
+  if (!scanned.length) { toast("先扫描", true); return; }
+  const payload = Object.assign(convertPayload(), {
+    files: scanned.map(f => f.path),
+    template: document.getElementById("template").value.trim() || "{artist} - {title}",
+    conflict: document.getElementById("conflict").value,
+    transcode: document.getElementById("transcode").value,
+    writeTags: document.getElementById("writeTags").checked,
+    verify: document.getElementById("verify").checked,
+    tryAllKeys: document.getElementById("tryAllKeys").checked,
+    keepName: document.getElementById("keepName").checked,
+    deleteSource: document.getElementById("deleteSource").checked,
+    frida: document.getElementById("frida").checked,
+    ekey: document.getElementById("ekey").value.trim(),
+    keydb: document.getElementById("keydb").value.trim(),
+    kggKeys: document.getElementById("kggKeys").value.trim(),
+  });
+  const data = await api("/api/convert", payload);
+  if (data.error) { toast(data.error, true); return; }
+  activeJob = data.jobId;
+  document.getElementById("btnConvert").disabled = true;
+  document.getElementById("btnCancel").disabled = false;
+  document.getElementById("progressBar").classList.remove("hidden");
+  pollJob("convert");
+}
+
+function pollJob(kind) {
+  clearInterval(pollTimer);
+  const tick = async () => {
+    if (!activeJob) return;
+    const job = await api("/api/job/" + activeJob);
+    if (job.error) { toast(job.error, true); clearInterval(pollTimer); return; }
+    renderJob(kind, job);
+    if (job.status !== "running" && job.status !== "queued") {
+      clearInterval(pollTimer);
+      activeJob = null;
+      document.getElementById("btnCancel").disabled = true;
+      document.getElementById("btnConvert").disabled = false;
+      document.getElementById("btnAuto").disabled = false;
+      const ok = (job.items || []).filter(i => i.status === "converted").length;
+      const bad = (job.items || []).filter(i => i.status === "failed").length;
+      toast(`任务结束：成功 ${ok}，失败 ${bad}`);
+      if (kind === "convert") await doScan();
+    }
+  };
+  tick();
+  pollTimer = setInterval(tick, 400);
+}
+
+function renderJob(kind, job) {
+  if (kind === "convert") {
+    const map = new Map(scanned.map(f => [f.path, f]));
+    (job.items || []).forEach(item => {
+      const target = map.get(item.path);
+      if (target) Object.assign(target, item);
+    });
+    renderFiles(scanned);
+    const bar = document.querySelector("#progressBar > i");
+    const ratio = job.total ? job.done / job.total : 0;
+    bar.style.width = (ratio * 100).toFixed(1) + "%";
+    document.getElementById("listHint").textContent =
+      `${job.done}/${job.total}${job.current ? " · 正在处理 " + job.current : ""} · ${job.elapsed}s`;
+    document.getElementById("convertLog").textContent = (job.log || []).join("\n") || "（空）";
+  } else {
+    renderAuto(job);
+    const bar = document.querySelector("#autoBar > i");
+    const ratio = job.total ? job.done / job.total : 0;
+    bar.style.width = (ratio * 100).toFixed(1) + "%";
+    document.getElementById("autoBar").classList.remove("hidden");
+    document.getElementById("autoSummary").textContent =
+      `${job.done}/${job.total}${job.current ? " · " + job.current : ""} · ${job.elapsed}s`;
+    document.getElementById("autoLog").textContent = (job.log || []).join("\n") || "（空）";
+  }
+}
+
+async function cancelJob() {
+  if (!activeJob) return;
+  await api("/api/job/" + activeJob + "/cancel", {});
+  toast("已请求取消");
+}
+
+async function reveal(path) {
+  const data = await api("/api/reveal", { path });
+  if (data.error) toast(data.error, true);
+}
+
+/* 「定位」按钮：事件委托，路径原样从 data-reveal 取 */
+document.getElementById("fileArea").addEventListener("click", (event) => {
+  const btn = event.target.closest("[data-reveal]");
+  if (btn) reveal(btn.dataset.reveal);
+});
+
+/* ---------- 歌词 ---------- */
+async function doSearch() {
+  const keyword = document.getElementById("lyricKeyword").value.trim();
+  if (!keyword) { toast("输入关键词", true); return; }
+  const source = document.getElementById("lyricSource").value;
+  document.getElementById("hits").innerHTML = `<div class="empty">搜索中…</div>`;
+  const data = await api("/api/lyrics/search", { keyword, source, limit: 20 });
+  if (data.error) { document.getElementById("hits").innerHTML = `<div class="empty">${esc(data.error)}</div>`; return; }
+  const hits = data.hits || [];
+  if (!hits.length) { document.getElementById("hits").innerHTML = `<div class="empty">没搜到。</div>`; return; }
+  document.getElementById("hits").innerHTML = hits.map((h, i) =>
+    `<div class="hit" data-index="${i}">
+       <span class="t">${esc(h.title)}</span>
+       <span class="a">${esc(h.artists)}</span>
+       <span class="al">${esc(h.album || "")}</span>
+     </div>`).join("");
+  window._hits = hits;
+}
+
+/* 搜索结果点击：事件委托 */
+document.getElementById("hits").addEventListener("click", (event) => {
+  const item = event.target.closest(".hit[data-index]");
+  if (item) selectHit(Number(item.dataset.index));
+});
+
+function selectHit(index) {
+  const hits = window._hits || [];
+  const hit = hits[index];
+  if (!hit) return;
+  currentHit = hit;
+  document.querySelectorAll(".hit").forEach(el =>
+    el.classList.toggle("active", Number(el.dataset.index) === index));
+  loadLyric(hit);
+}
+
+async function loadLyric(hit) {
+  document.getElementById("lrcText").value = "加载中…";
+  const data = await api("/api/lyrics/fetch", { id: hit.id, source: hit.source });
+  if (data.error) { document.getElementById("lrcText").value = ""; toast(data.error, true); return; }
+  currentTranslation = data.translation || "";
+  document.getElementById("lrcText").value = data.lrc || "（这首歌没有歌词）";
+  if (!document.getElementById("lrcTarget").value) {
+    const audio = document.getElementById("lrcAudio").value.trim();
+    if (audio) document.getElementById("lrcTarget").value = audio.replace(/\.[^.\\/]+$/, "") + ".lrc";
+  }
+  toast(`已载入：${hit.title}`);
+}
+
+async function saveLrc() {
+  const lrc = document.getElementById("lrcText").value.trim();
+  if (!lrc) { toast("没有歌词内容", true); return; }
+  const payload = {
+    lrc,
+    translation: currentTranslation,
+    mergeTranslation: document.getElementById("mergeTrans").checked,
+    encoding: document.getElementById("lrcEncoding").value,
+    target: document.getElementById("lrcTarget").value.trim(),
+    audio: document.getElementById("lrcAudio").value.trim(),
+  };
+  const data = await api("/api/lyrics/save", payload);
+  if (data.error) { toast(data.error, true); return; }
+  toast("已保存：" + data.path);
+  if (document.getElementById("embedLyric").checked && payload.audio) {
+    toast("已保存；如需写进标签请在批量匹配里勾选「写进音频标签」", false);
+  }
+}
+
+async function useAudioForSearch() {
+  const path = document.getElementById("lrcAudio").value.trim();
+  if (!path) { toast("先用「浏览…」选一个音频文件", true); return; }
+  const info = await api("/api/preview", { path });
+  if (info.error) { toast(info.error, true); return; }
+  const keyword = [info.title || baseName(path).replace(/\.[^.]+$/, ""), info.artist]
+    .filter(Boolean).join(" ");
+  document.getElementById("lyricKeyword").value = keyword;
+  document.getElementById("audioInfo").innerHTML =
+    `<span><b>${esc(info.title || "?")}</b></span><span>${esc(info.artist || "?")}</span>` +
+    `<span>${esc(info.album || "")}</span><span>${info.format || ""} / ${info.codec || ""}</span>` +
+    `<span>${info.duration ? info.duration.toFixed(1) + "s" : ""}</span>`;
+  doSearch();
+}
+
+async function previewAudio() {
+  const path = document.getElementById("lrcAudio").value.trim();
+  if (!path) { toast("先选一个音频文件", true); return; }
+  const info = await api("/api/preview", { path });
+  if (info.error) { toast(info.error, true); return; }
+  document.getElementById("audioInfo").innerHTML =
+    `<span><b>${esc(info.title || "(无标题)")}</b></span><span>${esc(info.artist || "")}</span>` +
+    `<span>${esc(info.album || "")}</span><span>${esc(info.format || "")}</span>` +
+    `<span>${info.duration ? info.duration.toFixed(1) + "s" : ""}</span>` +
+    (info.lrc ? `<span>已有 LRC</span>` : "");
+}
+
+async function doAutoLyrics() {
+  const dir = document.getElementById("autoDir").value.trim();
+  if (!dir) { toast("填一个目录", true); return; }
+  const payload = {
+    paths: [dir],
+    recursive: document.getElementById("autoRecursive").checked,
+    source: document.getElementById("lyricSource").value,
+    translate: document.getElementById("autoTranslate").checked,
+    embed: document.getElementById("autoEmbed").checked,
+    overwrite: document.getElementById("autoOverwrite").checked,
+    encoding: document.getElementById("lrcEncoding").value,
+  };
+  const data = await api("/api/lyrics/auto", payload);
+  if (data.error) { toast(data.error, true); return; }
+  activeJob = data.jobId;
+  document.getElementById("btnAuto").disabled = true;
+  document.getElementById("btnCancel").disabled = false;
+  pollJob("lyrics");
+}
+
+function renderAuto(job) {
+  const items = job.items || [];
+  if (!items.length) return;
+  const rows = items.map(item => {
+    const status = item.status || "pending";
+    const out = item.out ? `<span class="mono" style="font-size:12px">${esc(baseName(item.out))}</span>` : "";
+    const notes = (item.notes || []).length
+      ? `<div class="notes">${esc(item.notes.slice(-2).join(" · "))}</div>` : "";
+    return `<tr>
+      <td class="name">${esc(item.name)}</td>
+      <td><span class="st ${status}">${statusLabel(status)}</span></td>
+      <td class="msg">${esc(item.message || "")}${notes}</td>
+      <td class="name">${out}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("autoArea").className = "";
+  document.getElementById("autoArea").innerHTML =
+    `<table><thead><tr><th>文件</th><th>状态</th><th>匹配结果</th><th>LRC</th></tr></thead>
+     <tbody>${rows}</tbody></table>`;
+}
+
+boot();
+</script>
+</body>
+</html>
