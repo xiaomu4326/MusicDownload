@@ -359,6 +359,8 @@ def cmd_doctor(args) -> int:
         if candidate.is_dir():
             count = len(scan([candidate], recursive=False))
             say(f"  {candidate}  →  {count} 个可转换文件")
+    say("")
+    say("仅供学习与技术交流使用，禁止商业用途；请确认待处理文件来源合法。")
     return 0
 
 

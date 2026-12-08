@@ -8,6 +8,9 @@
 * :mod:`qmcstudio.lyrics` —— 歌词搜索
 
 全部只用标准库实现；``ffmpeg`` / ``frida`` 都是可选增强。
+
+仅供学习、研究与技术交流使用，禁止用于任何商业目的；请只处理你自己合法获得、
+拥有合法使用权的文件（完整条款见仓库 README 的「免责声明」）。
 """
 
 from __future__ import annotations
