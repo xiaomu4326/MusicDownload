@@ -48,7 +48,7 @@
 
 | 能力 | 说明 |
 |---|---|
-| **QQ 音乐解密** | `.mflac` `.mflac0` `.mgg` `.mgg0` `.mgg1` `.mmp4` `.qmcflac` `.qmcogg` `.qmc0/2/3/4/6/8` `.tkm` `.bkc*` 等 |
+| **QQ 音乐解密** | `.mflac` `.mflac0` `.mflac1` `.mgg` `.mgg0` `.mgg1` `.mggl` `.mmp4` `.qmcflac` `.qmcogg` `.qmc0/2/3/4/6/8` `.tkm` `.bkc*`，以及十六进制扩展名（如 `666c6163` 即 flac）等 |
 | **网易云解密** | `.ncm`（含内嵌元数据与封面，会一起写回文件） |
 | **酷狗解密** | `.kgm` `.kgma` `.vpr`（密钥在文件头，**完全离线**）与 `.kgg`（需客户端密钥库） |
 | **不信扩展名** | 解密后按文件头嗅探真实格式；`.mflac` 里装的是 mp3 也能判对 |
@@ -58,7 +58,7 @@
 | **批量匹配歌词** | 扫一个目录，逐首搜、逐首写同名 `.lrc`，匹配度低的宁可不写 |
 | **可选校验** | 有 ffmpeg 时可让 ffprobe/ffmpeg 完整解码一遍，确认"真的能播" |
 
-不支持：酷我 KWM/VPR —— 会明确提示"暂不支持"，而不是输出一个坏文件。
+不支持：酷我 KWM（`.kwm`）—— 会明确提示"暂不支持"，而不是输出一个坏文件。
 
 ![格式转换](docs/screenshot-convert.png)
 
@@ -469,7 +469,7 @@ $env:QMC_LIVE=1; python -m unittest tests.test_lyrics.TestLive -v
 
 ## 许可证与链接
 
-* [MIT License + 非商业附加条款](LICENSE) —— Copyright (c) 2026 近江汐莉 (Oumi Shiori)
+* [MIT License + Additional Terms（许可证正文为英文）](LICENSE) —— Copyright (c) 2026 近江汐莉 (Oumi Shiori)
 * 英文版说明：[README.en.md](README.en.md)
 * 项目源码：<https://github.com/xiaomu4326/MusicDownload>
 

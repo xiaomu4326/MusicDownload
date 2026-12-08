@@ -52,7 +52,7 @@ download folder ──┐
 
 | Capability | Notes |
 |---|---|
-| **QQ Music** | `.mflac` `.mflac0` `.mgg` `.mgg0` `.mgg1` `.mmp4` `.qmcflac` `.qmcogg` `.qmc0/2/3/4/6/8` `.tkm` `.bkc*` … |
+| **QQ Music** | `.mflac` `.mflac0` `.mflac1` `.mgg` `.mgg0` `.mgg1` `.mggl` `.mmp4` `.qmcflac` `.qmcogg` `.qmc0/2/3/4/6/8` `.tkm` `.bkc*`, plus hex-named extensions such as `666c6163` (which is "flac") |
 | **NetEase Cloud Music** | `.ncm` (embedded metadata and cover art are written back into the output) |
 | **Kugou** | `.kgm` `.kgma` `.vpr` (key lives in the file header, **fully offline**) and `.kgg` (needs the client key database) |
 | **Never trusts extensions** | The output format is sniffed from file headers; an mp3 inside a `.mflac` is still detected correctly |
@@ -62,7 +62,7 @@ download folder ──┐
 | **Batch lyric matching** | Point it at a folder; each track is searched and gets a same-name `.lrc`. Low-confidence matches are skipped on purpose |
 | **Optional verification** | With ffmpeg installed, ffprobe/ffmpeg decode the output end to end to prove it really plays |
 
-Not supported: Kuwo KWM/VPR — the tool says "not supported yet" instead of writing a broken file.
+Not supported: Kuwo KWM (`.kwm`) — the tool says "not supported yet" instead of writing a broken file.
 
 ![Convert tab](docs/screenshot-convert.png)
 

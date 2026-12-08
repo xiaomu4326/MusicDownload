@@ -2,118 +2,71 @@ MIT License
 
 Copyright (c) 2026 近江汐莉 (Oumi Shiori)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-附加条款：禁止商业使用（Additional Terms: Non-Commercial Use Only）
+Additional Terms: Non-Commercial Use Only
 ================================================================================
 
-本软件在 MIT 许可的基础上，**额外附加以下限制**。附加条款与前述许可条款冲突时，
-以附加条款为准；除此之外，前述 MIT 许可条款继续完全有效。
+The MIT License above is granted subject to the following additional terms. Where
+these additional terms conflict with the MIT terms above, these additional terms
+control; otherwise the MIT terms remain in full force.
 
-This software is licensed under the MIT License above, **subject to the following
-additional terms**. Where these additional terms conflict with the terms above,
-these additional terms prevail; otherwise the MIT terms above remain in full force.
+1. Permitted use
 
---------------------------------------------------------------------------------
-中文版
---------------------------------------------------------------------------------
+   Personal study, technical research, security and file-format analysis,
+   technical discussion, non-profit use, and reading, modifying or redistributing
+   the code are all permitted, provided that these additional terms are respected.
 
-1. 允许的用途：个人学习、技术研究、安全与格式分析、技术交流、非营利性使用，
-   以及在满足本条款前提下对代码的阅读、修改与再分发。
+2. Prohibited use
 
-2. 禁止的用途：**任何形式的商业使用**。包括但不限于：
-   - 出售、出租本软件或其修改版，或对其收取费用；
-   - 作为商业软件、收费服务、SaaS/云服务的一部分提供；
-   - 用于商业化的内容分发、流量变现（含广告变现）、付费社群或付费教程的配套工具；
-   - 二次打包、贴牌销售，或预装于以营利为目的销售的硬件/整机；
-   - 受托为第三方客户批量转换文件并收取报酬。
+   You may not make any commercial use of this software, including but not limited
+   to:
 
-3. 转换产物同样适用：使用本软件生成的文件（解密后的音频、歌词等）不得用于任何
-   商业目的。此外，这些内容的著作权归原权利人所有，本许可不授予、也无法授予你
-   对这些内容的任何权利。
+   a. selling, renting or charging for this software or for any derivative work;
+   b. including it in commercial software, paid services, or a SaaS or cloud offering;
+   c. using it for monetized content distribution or ad-driven traffic, or shipping
+      it as a companion tool for paid courses, paid training or paid communities;
+   d. repackaging, white-labeling, or pre-installing it on hardware sold for profit;
+   e. batch-converting files for third-party clients for a fee.
 
-4. 文件来源自负：使用者必须确保所处理的文件为合法获得且拥有合法使用权。
-   本软件不判断、也无法判断文件来源与授权状态。
+3. Output files
 
-5. 再分发义务：分发本软件或其修改版时，必须：
-   - 保留本 LICENSE 全文（含本附加条款）与原始版权声明；
-   - 不得移除或修改本附加条款；
-   - 在显著位置说明所做的修改。
+   Files produced with this software (decrypted audio, lyrics and similar) may not be
+   used for any commercial purpose. Copyright in such content belongs to the original
+   rights holders; this license grants you no rights in that content and cannot grant
+   any such rights.
 
-6. 违约后果：任何违反本附加条款的使用行为，其依据本许可获得的全部授权
-   **立即自动终止**；继续使用即构成侵权。
+4. Source files
 
-7. 免责：本软件按"现状"提供，不附带任何明示或暗示的担保。因使用本软件产生的
-   一切后果（含数据损坏、损失、第三方索赔、法律责任）由使用者自行承担。
+   You must ensure that every file you process was lawfully obtained and that you have
+   the right to use it. This software does not, and cannot, verify the origin or the
+   licensing status of any file.
 
----
+5. Redistribution
 
---------------------------------------------------------------------------------
-English version
---------------------------------------------------------------------------------
+   When you distribute this software or a modified version, you must:
 
-1. Permitted use: personal study, technical research, security and file-format
-   analysis, technical discussion, non-profit use, and reading, modifying and
-   redistributing the code provided these terms are respected.
+   a. keep this entire LICENSE file, including these additional terms, together with
+      the original copyright notice;
+   b. not remove or alter these additional terms;
+   c. clearly state what you changed.
 
-2. Prohibited use: **any commercial use whatsoever**, including but not limited to:
-   - selling, renting, or charging for this software or derivative works;
-   - including it in commercial software, paid services, or SaaS/cloud offerings;
-   - use for monetized content distribution, ad-driven traffic, paid communities,
-     or as a companion tool for paid courses/training;
-   - repackaging, white-labelling, or pre-installing it on hardware sold for profit;
-   - batch-converting files for third-party clients for a fee.
+6. Termination
 
-3. Output files are covered too: files produced with this software (decrypted
-   audio, lyrics, etc.) may not be used for any commercial purpose. In addition,
-   copyright in such content belongs to the original rights holders; this license
-   grants you no rights in that content and cannot grant any.
+   If you violate these additional terms, all rights granted to you under this license
+   terminate immediately and automatically. Continued use after termination constitutes
+   copyright infringement.
 
-4. Source files are your responsibility: you must ensure that any file you process
-   was lawfully obtained and that you have the right to use it. This software does
-   not — and cannot — verify the origin or licensing status of your files.
+7. Warranty and liability
 
-5. Redistribution duties: when distributing this software or a modified version,
-   you must:
-   - keep this entire LICENSE file (including these additional terms) and the
-     original copyright notice;
-   - not remove or alter these additional terms;
-   - clearly state what you changed.
-
-6. Termination: any use in violation of these additional terms **immediately and
-   automatically terminates** all rights granted to you under this license;
-   continued use constitutes infringement.
-
-7. No warranty: the software is provided "as is", without warranty of any kind.
-   You bear full responsibility for all consequences of using it (including data
-   loss, damages, third-party claims, and legal liability).
+   The software is provided "as is", without warranty of any kind, as set out in the
+   MIT text above. You bear full responsibility for all consequences of using it,
+   including data loss, damages, third-party claims and legal liability.
 
 ================================================================================
-
-说明 / Note
-
-"MIT + 禁止商业使用" 这类组合不属于 OSI 认可的标准开源许可，它是 MIT 正文加上
-更严格的附加限制。之所以仍然以 MIT 为底，是为了保留其清晰的免责与授权措辞；
-如果你需要一个 OSI 认可的开源许可，请把附加条款删掉，仅保留上面的 MIT 部分。
-
-"MIT + non-commercial" is not an OSI-approved open-source license; it is the MIT
-text with a stricter additional restriction. The MIT body is kept for its clear
-permission and warranty-disclaimer wording. If you need an OSI-approved license,
-delete the additional terms and keep only the MIT part above.
+END OF LICENSE
