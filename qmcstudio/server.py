@@ -34,13 +34,37 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import __version__
-from . import frida_bridge, lyrics, probe
+from . import frida_bridge, i18n, lyrics, probe
 from .keysdb import KeyStore, guess_default_stores
 from .kgm import ALL_EXTENSIONS as KUGOU_EXTENSIONS
 from .qmc import QMC_EXTENSIONS
 from .pipeline import (Options, classify, collect_audio_files, convert_file,
                        fetch_lyrics_for, lrc_path_for, scan)
 from .tags import read_tags
+
+#: 当前请求的语言（每个 HTTP 线程独立）
+_request_lang = threading.local()
+
+
+def current_lang() -> str:
+    """本次请求使用的语言；没设置过就用环境变量/默认值。"""
+    return getattr(_request_lang, "value", None) or i18n.detect()
+
+
+def set_current_lang(value: str | None) -> str:
+    code = i18n.normalize(value or i18n.detect())
+    _request_lang.value = code
+    return code
+
+
+def msg(key: str, **variables) -> str:
+    """按当前请求语言取一条接口提示。"""
+    return i18n.t(key, current_lang(), **variables)
+
+
+#: Handler 里用得顺手一点的别名
+t_srv = msg
+
 
 WEB_DIR = Path(__file__).with_name("web")
 MAX_BODY = 4 * 1024 * 1024
@@ -154,6 +178,8 @@ class AppState:
             "suggestDirs": [str(p) for p in defaults],
             "lyricSources": [{"id": "qq", "label": "QQ 音乐"},
                              {"id": "netease", "label": "网易云音乐"}],
+            "lang": i18n.detect(),
+            "languages": i18n.LANGUAGES,
             "formats": {"qmc": sorted(QMC_EXTENSIONS),
                         "ncm": ["ncm"],
                         "kugou": sorted(KUGOU_EXTENSIONS)},
@@ -224,7 +250,7 @@ def api_browse(query: dict) -> dict:
                 except OSError:
                     continue
     except OSError as exc:
-        return {"error": f"读不了这个目录：{exc}", "path": str(base), "dirs": [], "files": []}
+        return {"error": msg("srv.readFailed", err=exc), "path": str(base), "dirs": [], "files": []}
 
     parent = str(base.parent) if base.parent != base else ""
     return {"path": str(base), "parent": parent,
@@ -289,13 +315,13 @@ def _note_for(path: Path, kind: str) -> str:
 def api_convert(payload: dict) -> dict:
     files = payload.get("files") or []
     if not files:
-        return {"error": "没有要转换的文件"}
+        return {"error": msg("srv.needFiles")}
     opts = _opts_from(payload)
     if opts.out_dir:
         try:
             opts.out_dir.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            return {"error": f"输出目录建不出来：{exc}"}
+            return {"error": msg("srv.outDirFailed", err=exc)}
 
     job = STATE.jobs.create(Job("convert", f"转换 {len(files)} 个文件"))
     job.items = [{"path": f, "name": Path(f).name, "status": "pending",
@@ -375,7 +401,7 @@ def api_lyrics_fetch(payload: dict) -> dict:
     song_id = str(payload.get("id") or "").strip()
     source = payload.get("source") or "qq"
     if not song_id:
-        return {"error": "缺少歌曲 ID"}
+        return {"error": msg("srv.needSongId")}
     try:
         doc = lyrics.fetch(song_id, source=source)
     except lyrics.LyricError as exc:
@@ -394,18 +420,18 @@ def api_lyrics_save(payload: dict) -> dict:
     audio = (payload.get("audio") or "").strip()
     merge = bool(payload.get("mergeTranslation"))
     if not lrc.strip():
-        return {"error": "没有歌词内容"}
+        return {"error": msg("srv.needLyrics")}
     if merge and payload.get("translation"):
         lrc = lyrics.merge_translation(lrc, payload["translation"])
     if not target:
         if not audio:
-            return {"error": "要指定保存路径，或者选一个音频文件（会存成同名 .lrc）"}
+            return {"error": msg("srv.needSaveTarget")}
         target = str(lrc_path_for(Path(audio)))
     path = Path(target).expanduser()
     try:
         written = lyrics.write_lrc(path, lrc, payload.get("encoding") or "utf-8")
     except OSError as exc:
-        return {"error": f"写入失败：{exc}"}
+        return {"error": msg("srv.writeFailed", err=exc)}
     result = {"path": str(written)}
     if payload.get("embed") and audio:
         try:
@@ -418,18 +444,28 @@ def api_lyrics_save(payload: dict) -> dict:
     return result
 
 
+def api_i18n(query: dict) -> dict:
+    """返回某种语言的全部界面文案（前端一次性取走）。"""
+    requested = i18n.normalize((query.get("lang") or [i18n.DEFAULT_LANGUAGE])[0])
+    return {
+        "lang": requested,
+        "languages": i18n.LANGUAGES,
+        "texts": i18n.table(requested),
+    }
+
+
 def api_lyrics_import(payload: dict) -> dict:
     """从本地 LRC/TXT 文件读取歌词（界面的「导入」按钮）。"""
     raw = (payload.get("path") or "").strip()
     if not raw:
-        return {"error": "缺少文件路径"}
+        return {"error": msg("srv.needPath")}
     path = Path(raw).expanduser()
     if not path.is_file():
-        return {"error": "文件不存在"}
+        return {"error": msg("srv.fileMissing")}
     try:
         text = lyrics.read_lrc_file(path)
     except OSError as exc:
-        return {"error": f"读取失败：{exc}"}
+        return {"error": msg("srv.readFailed", err=exc)}
     lines = sum(1 for line in text.splitlines() if line.strip())
     return {"lrc": text, "lines": lines, "timed": lyrics.has_timestamps(text)}
 
@@ -438,12 +474,12 @@ def api_lyrics_wrap(payload: dict) -> dict:
     """纯文本歌词按固定间隔打时间戳。"""
     text = payload.get("text") or ""
     if not text.strip():
-        return {"error": "没有歌词文本"}
+        return {"error": msg("srv.needLyrics")}
     try:
         interval = float(payload.get("interval") or 2.0)
         start = float(payload.get("start") or 0.0)
     except (TypeError, ValueError):
-        return {"error": "间隔/起点必须是数字"}
+        return {"error": msg("srv.badNumber")}
     wrapped = lyrics.auto_timestamp(text, interval=interval, start=start)
     lines = sum(1 for line in wrapped.splitlines() if lyrics.has_timestamps(line))
     return {"lrc": wrapped, "lines": lines, "interval": interval, "start": start}
@@ -453,11 +489,11 @@ def api_lyrics_shift(payload: dict) -> dict:
     """整体平移时间轴。"""
     lrc = payload.get("lrc") or ""
     if not lrc.strip():
-        return {"error": "没有歌词内容"}
+        return {"error": msg("srv.needLyrics")}
     try:
         seconds = float(payload.get("by") or 0.0)
     except (TypeError, ValueError):
-        return {"error": "平移量必须是数字"}
+        return {"error": msg("srv.badShift")}
     shifted = lyrics.shift_lrc(lrc, seconds)
     return {"lrc": shifted, "by": seconds}
 
@@ -468,10 +504,10 @@ def api_lyrics_auto(payload: dict) -> dict:
         paths = [paths]
     paths = [p for p in (str(x).strip() for x in paths) if p]
     if not paths:
-        return {"error": "请填写目录"}
+        return {"error": msg("srv.needPaths")}
     files = collect_audio_files(paths, recursive=bool(payload.get("recursive", True)))
     if not files:
-        return {"error": "目录里没有音频文件"}
+        return {"error": msg("srv.noAudio")}
 
     opts = Options(
         with_lyrics=True,
@@ -525,10 +561,10 @@ def api_preview(payload: dict) -> dict:
     """读一个音频文件的标签/时长，给界面显示"这首是谁的"。"""
     raw = (payload.get("path") or "").strip()
     if not raw:
-        return {"error": "缺少路径"}
+        return {"error": msg("srv.needPath")}
     path = Path(raw).expanduser()
     if not path.exists():
-        return {"error": "文件不存在"}
+        return {"error": msg("srv.fileMissing")}
     tags = read_tags(path)
     details = probe.probe(path)
     return {
@@ -542,10 +578,10 @@ def api_preview(payload: dict) -> dict:
 def api_reveal(payload: dict) -> dict:
     raw = (payload.get("path") or "").strip()
     if not raw:
-        return {"error": "缺少路径"}
+        return {"error": msg("srv.needPath")}
     path = Path(raw).expanduser()
     if not path.exists():
-        return {"error": "路径不存在"}
+        return {"error": msg("srv.pathMissing")}
     try:
         if sys.platform == "win32":
             if path.is_dir():
@@ -557,7 +593,7 @@ def api_reveal(payload: dict) -> dict:
         else:
             subprocess.Popen(["xdg-open", str(path.parent)])
     except OSError as exc:
-        return {"error": f"打开失败：{exc}"}
+        return {"error": msg("srv.openFailed", err=exc)}
     return {"ok": True}
 
 
@@ -594,8 +630,16 @@ class Handler(BaseHTTPRequestHandler):
             token = (urllib.parse.parse_qs(query).get("token") or [""])[0]
         if secrets.compare_digest(token, STATE.token):
             return True
-        self._json({"error": "token 无效，请从启动时给出的链接打开"}, 403)
+        self._json({"error": t_srv("srv.tokenInvalid")}, 403)
         return False
+
+    def _request_lang(self, query: dict) -> str | None:
+        """语言优先级：X-QMC-Lang 头 > ?lang= > 环境变量/默认。"""
+        header = self.headers.get("X-QMC-Lang")
+        if header:
+            return header
+        values = query.get("lang") or []
+        return values[0] if values else None
 
     def log_message(self, fmt: str, *args) -> None:  # noqa: A003
         return  # 静音，避免刷屏
@@ -604,9 +648,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         route = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
+        set_current_lang(self._request_lang(query))
         try:
             if route in ("/", "/index.html"):
                 return self._serve_index()
+            if route == "/api/i18n":
+                return self._json(api_i18n(query))
             if route == "/api/state":
                 if not self._auth():
                     return None
@@ -621,11 +668,11 @@ class Handler(BaseHTTPRequestHandler):
                 job_id = route.rsplit("/", 1)[-1]
                 job = STATE.jobs.get(job_id)
                 if not job:
-                    return self._json({"error": "任务不存在"}, 404)
+                    return self._json({"error": t_srv("srv.jobMissing")}, 404)
                 return self._json(job.snapshot())
             if route == "/favicon.ico":
                 return self._send(204, b"", "image/x-icon")
-            return self._json({"error": "not found"}, 404)
+            return self._json({"error": t_srv("srv.notFound")}, 404)
         except Exception as exc:  # noqa: BLE001
             traceback.print_exc()
             return self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
@@ -636,18 +683,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path)
         route = parsed.path
+        set_current_lang(self._request_lang(urllib.parse.parse_qs(parsed.query)))
         if not self._auth():
             return None
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
-            return self._json({"error": "请求体过大"}, 413)
+            return self._json({"error": t_srv("srv.tooLarge")}, 413)
         raw = self.rfile.read(length) if length else b"{}"
         try:
             payload = json.loads(raw.decode("utf-8") or "{}")
             if not isinstance(payload, dict):
                 payload = {}
         except (json.JSONDecodeError, UnicodeDecodeError):
-            return self._json({"error": "请求体不是合法 JSON"}, 400)
+            return self._json({"error": t_srv("srv.badJson")}, 400)
 
         handlers = {
             "/api/scan": api_scan,
@@ -665,14 +713,14 @@ class Handler(BaseHTTPRequestHandler):
         if route.startswith("/api/job/") and route.endswith("/cancel"):
             job = STATE.jobs.get(route.split("/")[3])
             if not job:
-                return self._json({"error": "任务不存在"}, 404)
+                return self._json({"error": t_srv("srv.jobMissing")}, 404)
             job.cancel_event.set()
             job.add_log("收到取消请求")
             return self._json({"ok": True})
 
         handler = handlers.get(route)
         if handler is None:
-            return self._json({"error": "not found"}, 404)
+            return self._json({"error": t_srv("srv.notFound")}, 404)
         try:
             return self._json(handler(payload))
         except Exception as exc:  # noqa: BLE001

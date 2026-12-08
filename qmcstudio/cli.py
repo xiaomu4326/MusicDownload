@@ -506,8 +506,14 @@ def cmd_selftest(args) -> int:
 # ---------------------------------------------------------------------------
 
 def cmd_serve(args) -> int:
+    import os
+
+    from . import i18n
     from .server import serve
 
+    lang = getattr(args, "lang", None)
+    if lang:
+        os.environ[i18n.ENV_VAR] = lang
     return serve(host=args.host, port=args.port, open_browser=not args.no_open,
                  app_window=args.app_window)
 
@@ -617,6 +623,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-open", action="store_true", help="不自动打开浏览器")
     p.add_argument("--app-window", action="store_true", help="用浏览器应用窗口打开（Edge/Chrome）")
+    p.add_argument("--lang", choices=("zh", "en", "ja"), help="网页界面默认语言（zh/en/ja）")
     p.set_defaults(func=cmd_serve)
 
     return parser

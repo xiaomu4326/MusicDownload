@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QMC Studio · 音乐解密与歌词</title>
+<title data-i18n="app.title">QMC Studio</title>
 <style>
   :root {
     --bg: #0e1116;
@@ -28,7 +28,7 @@
     margin: 0;
     background: radial-gradient(1200px 600px at 15% -10%, #16243a 0%, transparent 60%), var(--bg);
     color: var(--text);
-    font: 14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font: 14px/1.6 "Segoe UI", "Microsoft YaHei", "Hiragino Sans", "Yu Gothic UI", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   a { color: var(--accent); }
@@ -45,7 +45,7 @@
   }
   .title { font-size: 17px; font-weight: 650; letter-spacing: .2px; }
   .title small { color: var(--text-faint); font-weight: 400; margin-left: 8px; }
-  .badges { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .badges { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .badge {
     font-size: 12px; padding: 4px 9px; border-radius: 999px;
     border: 1px solid var(--line); background: var(--bg-soft); color: var(--text-dim);
@@ -54,6 +54,10 @@
   .badge.on { color: var(--ok); border-color: rgba(61,220,151,.35); background: rgba(61,220,151,.08); }
   .badge.off { color: var(--text-faint); }
   .badge.mid { color: var(--warn); border-color: rgba(246,196,83,.3); background: rgba(246,196,83,.07); }
+  select#langSelect {
+    width: auto; padding: 5px 8px; font-size: 12.5px; border-radius: 8px;
+    background: var(--bg-soft); border: 1px solid var(--line); color: var(--text-dim);
+  }
 
   nav.tabs { display: flex; gap: 6px; margin-bottom: 18px; }
   .tab-btn {
@@ -212,89 +216,97 @@
 <div class="wrap">
   <header class="top">
     <div class="logo">♪</div>
-    <div class="title">QMC Studio <small>v__QMC_VERSION__ · 解密 + 歌词</small></div>
-    <div class="badges" id="badges"></div>
+    <div class="title">QMC Studio <small>v__QMC_VERSION__ · <span data-i18n="app.subtitle">解密 + 歌词</span></small></div>
+    <div class="badges">
+      <select id="langSelect" title="Language / 语言 / 言語" aria-label="Language"></select>
+      <span class="badge" id="badgeKeys"></span>
+      <span class="badge" id="badgeFfmpeg"></span>
+      <span class="badge" id="badgeFrida"></span>
+    </div>
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="convert">格式转换</button>
-    <button class="tab-btn" data-tab="lyrics">歌词</button>
+    <button class="tab-btn active" data-tab="convert" data-i18n="tab.convert">格式转换</button>
+    <button class="tab-btn" data-tab="lyrics" data-i18n="tab.lyrics">歌词</button>
   </nav>
 
   <!-- ============ 转换 ============ -->
   <section id="tab-convert">
     <div class="card">
-      <h2>要处理的音乐 <span class="hint">QQ 音乐（mflac / mgg / qmc* / tkm / bkc*）· 网易云 ncm · 酷狗（kgm / kgma / vpr / kgg）</span></h2>
+      <h2>
+        <span data-i18n="convert.title">要处理的音乐</span>
+        <span class="hint" data-i18n="convert.hint">QQ 音乐 · 网易云 · 酷狗</span>
+      </h2>
 
       <label class="field">
-        <span>源目录或文件（多个用 ; 分隔）</span>
+        <span data-i18n="convert.sourceLabel">源目录或文件</span>
         <div class="row">
-          <input type="text" id="inPaths" placeholder="例如 C:\Users\你\Music\VipSongsDownload">
-          <button class="shrink" onclick="pickDir('inPaths')">浏览…</button>
+          <input type="text" id="inPaths" data-i18n-placeholder="convert.sourcePlaceholder">
+          <button class="shrink" onclick="pickDir('inPaths')" data-i18n="common.browse">浏览…</button>
         </div>
       </label>
       <div class="chips" id="suggestChips"></div>
 
       <label class="field">
-        <span>输出目录（留空＝与原文件同目录）</span>
+        <span data-i18n="convert.outLabel">输出目录</span>
         <div class="row">
-          <input type="text" id="outDir" placeholder="例如 D:\Music\解密输出">
-          <button class="shrink" onclick="pickDir('outDir')">浏览…</button>
+          <input type="text" id="outDir" data-i18n-placeholder="convert.outPlaceholder">
+          <button class="shrink" onclick="pickDir('outDir')" data-i18n="common.browse">浏览…</button>
         </div>
       </label>
 
       <div class="checks">
-        <label><input type="checkbox" id="recursive" checked> 递归子目录</label>
-        <label><input type="checkbox" id="writeTags" checked> 写入元数据（歌手/专辑/封面）</label>
-        <label><input type="checkbox" id="verify"> 转换后校验可播放（需 ffmpeg）</label>
-        <label><input type="checkbox" id="tryAllKeys" checked> 用密钥库逐个试解</label>
-        <label><input type="checkbox" id="keepName"> 保留原文件名</label>
-        <label><input type="checkbox" id="deleteSource"> 成功后删除加密源文件</label>
-        <label><input type="checkbox" id="frida"> 无密钥时借 QQ 音乐客户端（Frida）</label>
+        <label><input type="checkbox" id="recursive" checked> <span data-i18n="convert.recursive">递归子目录</span></label>
+        <label><input type="checkbox" id="writeTags" checked> <span data-i18n="convert.writeTags">写入元数据</span></label>
+        <label><input type="checkbox" id="verify"> <span data-i18n="convert.verify">校验可播放</span></label>
+        <label><input type="checkbox" id="tryAllKeys" checked> <span data-i18n="convert.tryAllKeys">逐个试解</span></label>
+        <label><input type="checkbox" id="keepName"> <span data-i18n="convert.keepName">保留原文件名</span></label>
+        <label><input type="checkbox" id="deleteSource"> <span data-i18n="convert.deleteSource">删除源文件</span></label>
+        <label><input type="checkbox" id="frida"> <span data-i18n="convert.frida">借客户端解密</span></label>
       </div>
 
       <details class="advanced">
-        <summary>高级选项</summary>
+        <summary data-i18n="convert.advanced">高级选项</summary>
         <div class="inner">
           <div class="grid2">
             <label class="field">
-              <span>重命名模板</span>
+              <span data-i18n="convert.template">重命名模板</span>
               <input type="text" id="template" value="{artist} - {title}">
             </label>
             <label class="field">
-              <span>重名处理</span>
+              <span data-i18n="convert.conflict">重名处理</span>
               <select id="conflict">
-                <option value="suffix">自动加序号（推荐）</option>
-                <option value="skip">跳过已存在</option>
-                <option value="overwrite">直接覆盖</option>
+                <option value="suffix" data-i18n="convert.conflictSuffix">自动加序号</option>
+                <option value="skip" data-i18n="convert.conflictSkip">跳过已存在</option>
+                <option value="overwrite" data-i18n="convert.conflictOverwrite">直接覆盖</option>
               </select>
             </label>
             <label class="field">
-              <span>转码（可选，需要 ffmpeg）</span>
+              <span data-i18n="convert.transcode">转码</span>
               <select id="transcode">
-                <option value="">不转码（保持原格式）</option>
-                <option value="mp3">转成 MP3</option>
-                <option value="flac">转成 FLAC</option>
-                <option value="m4a">转成 M4A</option>
-                <option value="wav">转成 WAV</option>
+                <option value="" data-i18n="convert.transcodeNone">不转码</option>
+                <option value="mp3" data-i18n="convert.transcodeMp3">转成 MP3</option>
+                <option value="flac" data-i18n="convert.transcodeFlac">转成 FLAC</option>
+                <option value="m4a" data-i18n="convert.transcodeM4a">转成 M4A</option>
+                <option value="wav" data-i18n="convert.transcodeWav">转成 WAV</option>
               </select>
             </label>
             <label class="field">
-              <span>手动 EKey（一般不用填）</span>
-              <input type="text" id="ekey" placeholder="文件里没内嵌密钥时才有用">
+              <span data-i18n="convert.ekey">手动 EKey</span>
+              <input type="text" id="ekey" data-i18n-placeholder="convert.ekeyPlaceholder">
             </label>
             <label class="field">
-              <span>QQ 音乐密钥库 / EKey 列表（可选）</span>
+              <span data-i18n="convert.keydb">QQ 音乐密钥库</span>
               <div class="row">
-                <input type="text" id="keydb" placeholder="player_process_db 或 ekey.txt">
-                <button class="shrink" onclick="pickFile('keydb')">浏览…</button>
+                <input type="text" id="keydb" data-i18n-placeholder="convert.keydbPlaceholder">
+                <button class="shrink" onclick="pickFile('keydb')" data-i18n="common.browse">浏览…</button>
               </div>
             </label>
             <label class="field">
-              <span>酷狗 kgg 密钥库（只有 .kgg 需要；.kgm/.kgma/.vpr 免密钥）</span>
+              <span data-i18n="convert.kggKeys">酷狗 kgg 密钥库</span>
               <div class="row">
-                <input type="text" id="kggKeys" placeholder="kgg.key（含 ShareFileItems 表的 SQLite）">
-                <button class="shrink" onclick="pickFile('kggKeys')">浏览…</button>
+                <input type="text" id="kggKeys" data-i18n-placeholder="convert.kggKeysPlaceholder">
+                <button class="shrink" onclick="pickFile('kggKeys')" data-i18n="common.browse">浏览…</button>
               </div>
             </label>
           </div>
@@ -302,91 +314,92 @@
       </details>
 
       <div class="actions">
-        <button onclick="doScan()">① 扫描文件</button>
-        <button class="primary" id="btnConvert" onclick="doConvert()" disabled>② 开始转换</button>
-        <button class="ghost" id="btnCancel" onclick="cancelJob()" disabled>取消</button>
+        <button onclick="doScan()" data-i18n="convert.scan">① 扫描文件</button>
+        <button class="primary" id="btnConvert" onclick="doConvert()" disabled data-i18n="convert.start">② 开始转换</button>
+        <button class="ghost" id="btnCancel" onclick="cancelJob()" disabled data-i18n="convert.cancel">取消</button>
         <div class="spacer"></div>
         <span class="kv" id="scanSummary"></span>
       </div>
     </div>
 
     <div class="card">
-      <h2>文件列表 <span class="hint" id="listHint"></span></h2>
-      <div id="fileArea" class="empty">先扫描一下，看看目录里有什么。</div>
+      <h2><span data-i18n="list.title">文件列表</span> <span class="hint" id="listHint"></span></h2>
+      <div id="fileArea" class="empty" data-i18n="list.empty">先扫描一下。</div>
       <div class="bar hidden" id="progressBar"><i></i></div>
     </div>
 
     <div class="card">
-      <h2>日志</h2>
-      <pre class="log" id="convertLog">（等待开始）</pre>
+      <h2 data-i18n="log.title">日志</h2>
+      <pre class="log" id="convertLog" data-i18n="common.waiting">（等待开始）</pre>
     </div>
   </section>
 
   <!-- ============ 歌词 ============ -->
   <section id="tab-lyrics" class="hidden">
     <div class="card">
-      <h2>搜索歌词</h2>
+      <h2 data-i18n="lyrics.searchTitle">搜索歌词</h2>
       <div class="row">
-        <input type="text" id="lyricKeyword" placeholder="歌名 / 歌手，例如 夜に駆ける YOASOBI" onkeydown="if(event.key==='Enter')doSearch()">
+        <input type="text" id="lyricKeyword" data-i18n-placeholder="lyrics.keywordPlaceholder"
+               onkeydown="if(event.key==='Enter')doSearch()">
         <select id="lyricSource" class="shrink" style="flex:0 0 160px">
-          <option value="qq">QQ 音乐</option>
-          <option value="netease">网易云音乐</option>
+          <option value="qq" data-i18n="lyrics.sourceQQ">QQ 音乐</option>
+          <option value="netease" data-i18n="lyrics.sourceNetease">网易云音乐</option>
         </select>
-        <button class="primary shrink" onclick="doSearch()">搜索</button>
+        <button class="primary shrink" onclick="doSearch()" data-i18n="lyrics.search">搜索</button>
       </div>
       <div class="chips" style="margin-top:12px">
-        <span class="chip" onclick="useAudioForSearch()">用选中的音频文件搜索</span>
+        <span class="chip" onclick="useAudioForSearch()" data-i18n="lyrics.useAudio">用选中的音频文件搜索</span>
       </div>
-      <div class="hits" id="hits"><div class="empty">输入关键词，回车搜索。</div></div>
+      <div class="hits" id="hits"><div class="empty" data-i18n="lyrics.hitsEmpty">输入关键词，回车搜索。</div></div>
     </div>
 
     <div class="card">
-      <h2>预览与保存</h2>
+      <h2 data-i18n="lyrics.previewTitle">预览与保存</h2>
       <div class="grid2">
         <div>
-          <textarea id="lrcText" placeholder="选中搜索结果后，这里显示 LRC 内容；搜不到时可以直接在这里粘贴/编写"></textarea>
+          <textarea id="lrcText" data-i18n-placeholder="lyrics.textPlaceholder"></textarea>
           <div class="row" style="margin-top:10px">
-            <input type="text" id="lrcImportPath" placeholder="从本地 LRC / TXT 文件导入…">
-            <button class="shrink" onclick="pickFile('lrcImportPath')">浏览…</button>
-            <button class="shrink" onclick="importLrc()">导入</button>
+            <input type="text" id="lrcImportPath" data-i18n-placeholder="lyrics.importPlaceholder">
+            <button class="shrink" onclick="pickFile('lrcImportPath')" data-i18n="common.browse">浏览…</button>
+            <button class="shrink" onclick="importLrc()" data-i18n="lyrics.import">导入</button>
           </div>
           <div class="row" style="margin-top:8px; align-items:center">
             <input type="number" id="lineInterval" value="2" step="0.2" min="0.2"
-                   style="flex:0 0 88px" title="每行之间的间隔秒数">
-            <button class="shrink" onclick="autoTimestamp()">按此间隔打轴</button>
-            <button class="shrink" onclick="shiftLrc(-0.5)">−0.5s</button>
-            <button class="shrink" onclick="shiftLrc(0.5)">+0.5s</button>
+                   style="flex:0 0 88px" data-i18n-title="lyrics.intervalTitle">
+            <button class="shrink" onclick="autoTimestamp()" data-i18n="lyrics.autoTimestamp">按此间隔打轴</button>
+            <button class="shrink" onclick="shiftLrc(-0.5)" data-i18n="lyrics.minus05">−0.5s</button>
+            <button class="shrink" onclick="shiftLrc(0.5)" data-i18n="lyrics.plus05">+0.5s</button>
           </div>
           <div class="kv" id="lrcInfo" style="margin-top:8px"></div>
           <div class="checks" style="margin-top:10px">
-            <label><input type="checkbox" id="mergeTrans" checked> 合并翻译（双语行）</label>
-            <label><input type="checkbox" id="embedLyric"> 同时写进音频标签</label>
-            <label><input type="checkbox" id="overwriteLrc"> 覆盖已有 .lrc</label>
+            <label><input type="checkbox" id="mergeTrans" checked> <span data-i18n="lyrics.mergeTrans">合并翻译</span></label>
+            <label><input type="checkbox" id="embedLyric"> <span data-i18n="lyrics.embedTag">写进标签</span></label>
+            <label><input type="checkbox" id="overwriteLrc"> <span data-i18n="lyrics.overwriteLrc">覆盖已有 .lrc</span></label>
           </div>
         </div>
         <div>
           <label class="field">
-            <span>保存到（留空＝与音频同名 .lrc）</span>
-            <input type="text" id="lrcTarget" placeholder="D:\Music\某首歌.lrc">
+            <span data-i18n="lyrics.targetLabel">保存到</span>
+            <input type="text" id="lrcTarget" data-i18n-placeholder="lyrics.targetPlaceholder">
           </label>
           <label class="field">
-            <span>关联音频（可选）</span>
+            <span data-i18n="lyrics.audioLabel">关联音频</span>
             <div class="row">
-              <input type="text" id="lrcAudio" placeholder="选择音频文件，会自动算 .lrc 路径">
-              <button class="shrink" onclick="pickFile('lrcAudio')">浏览…</button>
+              <input type="text" id="lrcAudio" data-i18n-placeholder="lyrics.audioPlaceholder">
+              <button class="shrink" onclick="pickFile('lrcAudio')" data-i18n="common.browse">浏览…</button>
             </div>
           </label>
           <label class="field">
-            <span>编码</span>
+            <span data-i18n="lyrics.encoding">编码</span>
             <select id="lrcEncoding">
-              <option value="utf-8">UTF-8（推荐）</option>
-              <option value="utf-8-sig">UTF-8 带 BOM（老播放器）</option>
-              <option value="gbk">GBK（部分车载/老软件）</option>
+              <option value="utf-8" data-i18n="lyrics.encUtf8">UTF-8</option>
+              <option value="utf-8-sig" data-i18n="lyrics.encUtf8bom">UTF-8 带 BOM</option>
+              <option value="gbk" data-i18n="lyrics.encGbk">GBK</option>
             </select>
           </label>
           <div class="actions">
-            <button class="primary" onclick="saveLrc()">保存歌词</button>
-            <button class="ghost" onclick="previewAudio()">看音频信息</button>
+            <button class="primary" onclick="saveLrc()" data-i18n="lyrics.save">保存歌词</button>
+            <button class="ghost" onclick="previewAudio()" data-i18n="lyrics.audioInfo">看音频信息</button>
           </div>
           <div class="kv" id="audioInfo" style="margin-top:12px"></div>
         </div>
@@ -394,29 +407,29 @@
     </div>
 
     <div class="card">
-      <h2>批量匹配 <span class="hint">扫一个目录，逐首搜索并写入同名 .lrc</span></h2>
+      <h2><span data-i18n="lyrics.batchTitle">批量匹配</span> <span class="hint" data-i18n="lyrics.batchHint">扫目录逐首补歌词</span></h2>
       <label class="field">
-        <span>音频目录</span>
+        <span data-i18n="lyrics.batchDir">音频目录</span>
         <div class="row">
-          <input type="text" id="autoDir" placeholder="例如 D:\Music\解密输出">
-          <button class="shrink" onclick="pickDir('autoDir')">浏览…</button>
+          <input type="text" id="autoDir" data-i18n-placeholder="lyrics.batchDirPlaceholder">
+          <button class="shrink" onclick="pickDir('autoDir')" data-i18n="common.browse">浏览…</button>
         </div>
       </label>
       <div class="checks">
-        <label><input type="checkbox" id="autoRecursive" checked> 递归子目录</label>
-        <label><input type="checkbox" id="autoTranslate"> 合并翻译</label>
-        <label><input type="checkbox" id="autoEmbed"> 写进音频标签</label>
-        <label><input type="checkbox" id="autoOverwrite"> 覆盖已有 .lrc</label>
+        <label><input type="checkbox" id="autoRecursive" checked> <span data-i18n="convert.recursive">递归子目录</span></label>
+        <label><input type="checkbox" id="autoTranslate"> <span data-i18n="lyrics.batchTranslate">合并翻译</span></label>
+        <label><input type="checkbox" id="autoEmbed"> <span data-i18n="lyrics.batchEmbed">写进音频标签</span></label>
+        <label><input type="checkbox" id="autoOverwrite"> <span data-i18n="lyrics.overwriteLrc">覆盖已有 .lrc</span></label>
       </div>
       <div class="actions">
-        <button class="primary" id="btnAuto" onclick="doAutoLyrics()">开始匹配</button>
-        <button class="ghost" onclick="cancelJob()">取消</button>
+        <button class="primary" id="btnAuto" onclick="doAutoLyrics()" data-i18n="lyrics.batchStart">开始匹配</button>
+        <button class="ghost" onclick="cancelJob()" data-i18n="convert.cancel">取消</button>
         <div class="spacer"></div>
         <span class="kv" id="autoSummary"></span>
       </div>
       <div class="bar hidden" id="autoBar"><i></i></div>
-      <div id="autoArea" class="empty" style="margin-top:12px">还没有开始。</div>
-      <pre class="log" id="autoLog" style="margin-top:12px">（等待开始）</pre>
+      <div id="autoArea" class="empty" style="margin-top:12px" data-i18n="lyrics.batchIdle">还没有开始。</div>
+      <pre class="log" id="autoLog" style="margin-top:12px" data-i18n="common.waiting">（等待开始）</pre>
     </div>
   </section>
 </div>
@@ -425,7 +438,7 @@
   <div class="dlg-head">
     <strong id="pickerTitle">选择</strong>
     <div class="spacer"></div>
-    <button class="small ghost" onclick="document.getElementById('picker').close()">关闭</button>
+    <button class="small ghost" onclick="document.getElementById('picker').close()" data-i18n="common.close">关闭</button>
   </div>
   <div class="dlg-body">
     <div class="drives" id="pickerDrives"></div>
@@ -433,7 +446,7 @@
     <div id="pickerList"></div>
   </div>
   <div class="dlg-foot">
-    <button class="primary" onclick="confirmPick()">选择这个文件夹</button>
+    <button class="primary" onclick="confirmPick()" data-i18n="picker.confirm">选择这个文件夹</button>
     <div class="spacer"></div>
     <span class="kv" id="pickerNote"></span>
   </div>
@@ -444,6 +457,8 @@
 <script>
 const TOKEN = "__QMC_TOKEN__";
 let state = null;
+let I18N = {};
+let LANG = "zh";
 let scanned = [];
 let activeJob = null;
 let pollTimer = null;
@@ -452,6 +467,51 @@ let currentTranslation = "";
 let pickTarget = null;
 let pickMode = "dir";
 let pickCurrent = "";
+
+/* ---------- 多语言 ---------- */
+function t(key, vars) {
+  let text = Object.prototype.hasOwnProperty.call(I18N, key) ? I18N[key] : key;
+  if (vars) {
+    for (const name in vars) {
+      text = text.split("{" + name + "}").join(String(vars[name]));
+    }
+  }
+  return text;
+}
+
+function applyTranslations() {
+  document.title = t("app.title");
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+}
+
+async function loadLocale(lang) {
+  const data = await api("/api/i18n?lang=" + encodeURIComponent(lang || ""));
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
+  LANG = data.lang || "zh";
+  I18N = data.texts || {};
+  try { localStorage.setItem("qmc.lang", LANG); } catch (e) { /* 隐私模式下忽略 */ }
+  const select = document.getElementById("langSelect");
+  if (select) select.value = LANG;
+  applyTranslations();
+}
+
+function renderLangOptions() {
+  const select = document.getElementById("langSelect");
+  const langs = (state && state.languages) || { zh: "简体中文", en: "English", ja: "日本語" };
+  select.innerHTML = Object.keys(langs)
+    .map(code => `<option value="${code}">${esc(langs[code])}</option>`)
+    .join("");
+  select.value = LANG;
+}
 
 /* ---------- 基础 ---------- */
 async function api(path, body) {
@@ -496,33 +556,48 @@ function humanSize(bytes) {
 /* ---------- 启动 ---------- */
 async function boot() {
   state = await api("/api/state");
+  let saved = null;
+  try { saved = localStorage.getItem("qmc.lang"); } catch (e) { /* ignore */ }
+  await loadLocale(saved || (state && state.lang) || "zh");
+  renderLangOptions();
   renderBadges();
   renderChips();
   const initial = (location.hash || "").replace("#", "");
   setTab(initial === "lyrics" ? "lyrics" : "convert");
 }
 
+document.getElementById("langSelect").addEventListener("change", async (event) => {
+  await loadLocale(event.target.value);
+  renderBadges();
+  if (scanned.length) renderFiles(scanned);
+  renderHits();
+  showLrcInfo(document.getElementById("lrcText").value);
+});
+
 function renderBadges() {
-  const box = document.getElementById("badges");
-  const bits = [];
-  const frida = state.frida || {};
-  bits.push(badge("密钥库", state.keyCount ? state.keyCount + " 条" : "未发现",
-                  state.keyCount ? "on" : "off"));
-  bits.push(badge("ffmpeg", state.ffprobe ? "可校验" : "未安装", state.ffprobe ? "on" : "off"));
-  bits.push(badge("Frida", frida.frida_installed
-      ? (frida.client_running ? "客户端运行中" : "客户端未开")
-      : "未安装",
-      frida.frida_installed && frida.client_running ? "on" : "mid"));
-  box.innerHTML = bits.join("");
+  const frida = (state && state.frida) || {};
+  const keys = (state && state.keyCount) ? t("badge.count", { n: state.keyCount }) : t("badge.notFound");
+  setBadge("badgeKeys", t("badge.keys"), keys, (state && state.keyCount) ? "on" : "off");
+  setBadge("badgeFfmpeg", t("badge.ffmpeg"),
+           (state && state.ffprobe) ? t("badge.verify") : t("badge.notInstalled"),
+           (state && state.ffprobe) ? "on" : "off");
+  const fridaLabel = frida.frida_installed
+    ? (frida.client_running ? t("badge.clientRunning") : t("badge.clientClosed"))
+    : t("badge.notInstalled");
+  setBadge("badgeFrida", t("badge.frida"), fridaLabel,
+           frida.frida_installed && frida.client_running ? "on" : "mid");
 }
 
-function badge(label, value, cls) {
-  return `<span class="badge ${cls}">${esc(label)} · ${esc(value)}</span>`;
+function setBadge(id, label, value, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = "badge " + cls;
+  el.textContent = label + " · " + value;
 }
 
 function renderChips() {
   const box = document.getElementById("suggestChips");
-  const dirs = (state.suggestDirs || []).slice(0, 5);
+  const dirs = ((state && state.suggestDirs) || []).slice(0, 5);
   box.innerHTML = dirs.map(d =>
     `<span class="chip" data-path="${esc(d)}" title="${esc(d)}">${esc(shortPath(d))}</span>`
   ).join("");
@@ -565,7 +640,8 @@ function pickFile(inputId) { openPicker("file", inputId); }
 async function openPicker(mode, targetId) {
   pickMode = mode;
   pickTarget = targetId;
-  document.getElementById("pickerTitle").textContent = mode === "dir" ? "选择文件夹" : "选择文件";
+  document.getElementById("pickerTitle").textContent =
+    mode === "dir" ? t("picker.titleDir") : t("picker.titleFile");
   document.getElementById("picker").showModal();
   await browse(pickCurrent || "");
 }
@@ -573,12 +649,12 @@ async function openPicker(mode, targetId) {
 async function browse(path) {
   const data = await api("/api/browse?token=" + encodeURIComponent(TOKEN) +
                          "&path=" + encodeURIComponent(path || ""));
-  if (data.error) { toast(data.error, true); return; }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
   pickCurrent = data.path;
   document.getElementById("pickerDrives").innerHTML =
     (data.drives || []).map(d => `<span class="chip" data-goto="${esc(d)}">${esc(d)}</span>`).join("");
   document.getElementById("pickerPath").innerHTML =
-    `<span class="chip" data-goto="${esc(data.parent || data.path)}">↑ 上级</span>` +
+    `<span class="chip" data-goto="${esc(data.parent || data.path)}">${esc(t("picker.up"))}</span>` +
     `<b class="mono">${esc(data.path)}</b>`;
   document.getElementById("pickerNote").textContent = data.path;
 
@@ -591,7 +667,7 @@ async function browse(path) {
           <span class="spacer"></span><span class="notes">${humanSize(f.size)}</span></div>`)
     : [];
   document.getElementById("pickerList").innerHTML =
-    (dirs.join("") + files.join("")) || `<div class="empty">空目录</div>`;
+    (dirs.join("") + files.join("")) || `<div class="empty">${esc(t("picker.empty"))}</div>`;
 }
 
 /* 目录浏览器里的点击全部走事件委托，路径里有引号/反斜杠也不会出错 */
@@ -620,7 +696,7 @@ function chooseFile(path) {
 
 function confirmPick() {
   if (pickMode === "file") {
-    toast("请点一个文件；或者用「选择这个文件夹」把当前目录填进去", true);
+    toast(t("picker.pickFileFirst"), true);
     return;
   }
   document.getElementById(pickTarget).value = pickCurrent;
@@ -641,27 +717,30 @@ function convertPayload() {
 
 async function doScan() {
   const payload = convertPayload();
-  if (!payload.paths.length) { toast("先填一个目录", true); return; }
-  document.getElementById("scanSummary").textContent = "扫描中…";
+  if (!payload.paths.length) { toast(t("toast.needDir"), true); return; }
+  document.getElementById("scanSummary").textContent = t("toast.scanning");
   const data = await api("/api/scan", payload);
-  if (data.error) { toast(data.error, true); document.getElementById("scanSummary").textContent = ""; return; }
+  if (data.error) {
+    toast(t("toast.failed", { err: data.error }), true);
+    document.getElementById("scanSummary").textContent = "";
+    return;
+  }
   scanned = data.files || [];
   renderFiles(scanned);
-  document.getElementById("scanSummary").textContent =
-    `识别到 ${scanned.length} 个文件`;
+  document.getElementById("scanSummary").textContent = t("list.scannedCount", { n: scanned.length });
   document.getElementById("btnConvert").disabled = scanned.length === 0;
-  document.getElementById("listHint").textContent = scanned.length ? "（还没开始转换）" : "";
+  document.getElementById("listHint").textContent = scanned.length ? t("list.scanned") : "";
 }
 
 function renderFiles(files) {
   const area = document.getElementById("fileArea");
   if (!files.length) {
     area.className = "empty";
-    area.textContent = "这个目录里没有可转换的文件。";
+    area.textContent = t("list.noConvertible");
     return;
   }
   area.className = "";
-  const rows = files.map((f, i) => {
+  const rows = files.map((f) => {
     const status = f.status || "pending";
     const notes = (f.notes && f.notes.length)
       ? `<div class="notes">${esc(f.notes.slice(-2).join(" · "))}</div>` : "";
@@ -669,24 +748,25 @@ function renderFiles(files) {
     const pct = typeof f.percent === "number" && status === "running"
       ? ` <span class="notes">${f.percent.toFixed(0)}%</span>` : "";
     const reveal = f.out
-      ? `<button class="small ghost" data-reveal="${esc(f.out)}">定位</button>`
+      ? `<button class="small ghost" data-reveal="${esc(f.out)}">${esc(t("list.reveal"))}</button>`
       : "";
     return `<tr>
       <td class="name">${esc(f.name)}${f.size ? `<div class="notes">${humanSize(f.size)}</div>` : ""}</td>
-      <td><span class="st ${status}">${statusLabel(status)}</span>${pct}</td>
+      <td><span class="st ${status}">${esc(statusLabel(status))}</span>${pct}</td>
       <td class="msg">${esc(f.message || "")}${notes}</td>
       <td class="name">${outName}</td>
       <td style="width:70px;text-align:right">${reveal}</td>
     </tr>`;
   }).join("");
   area.innerHTML = `<table><thead><tr>
-      <th>文件</th><th>状态</th><th>结果</th><th>输出</th><th></th>
+      <th>${esc(t("list.thFile"))}</th><th>${esc(t("list.thStatus"))}</th>
+      <th>${esc(t("list.thResult"))}</th><th>${esc(t("list.thOut"))}</th><th></th>
     </tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function statusLabel(status) {
-  return { pending: "待处理", running: "处理中", converted: "完成",
-           skipped: "跳过", failed: "失败", cancelled: "已取消" }[status] || status;
+  const key = "status." + status;
+  return Object.prototype.hasOwnProperty.call(I18N, key) ? I18N[key] : status;
 }
 
 function baseName(path) {
@@ -695,7 +775,7 @@ function baseName(path) {
 }
 
 async function doConvert() {
-  if (!scanned.length) { toast("先扫描", true); return; }
+  if (!scanned.length) { toast(t("toast.scanFirst"), true); return; }
   const payload = Object.assign(convertPayload(), {
     files: scanned.map(f => f.path),
     template: document.getElementById("template").value.trim() || "{artist} - {title}",
@@ -712,7 +792,7 @@ async function doConvert() {
     kggKeys: document.getElementById("kggKeys").value.trim(),
   });
   const data = await api("/api/convert", payload);
-  if (data.error) { toast(data.error, true); return; }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
   activeJob = data.jobId;
   document.getElementById("btnConvert").disabled = true;
   document.getElementById("btnCancel").disabled = false;
@@ -725,7 +805,7 @@ function pollJob(kind) {
   const tick = async () => {
     if (!activeJob) return;
     const job = await api("/api/job/" + activeJob);
-    if (job.error) { toast(job.error, true); clearInterval(pollTimer); return; }
+    if (job.error) { toast(t("toast.failed", { err: job.error }), true); clearInterval(pollTimer); return; }
     renderJob(kind, job);
     if (job.status !== "running" && job.status !== "queued") {
       clearInterval(pollTimer);
@@ -735,7 +815,7 @@ function pollJob(kind) {
       document.getElementById("btnAuto").disabled = false;
       const ok = (job.items || []).filter(i => i.status === "converted").length;
       const bad = (job.items || []).filter(i => i.status === "failed").length;
-      toast(`任务结束：成功 ${ok}，失败 ${bad}`);
+      toast(t("toast.jobDone", { ok, bad }));
       if (kind === "convert") await doScan();
     }
   };
@@ -754,30 +834,32 @@ function renderJob(kind, job) {
     const bar = document.querySelector("#progressBar > i");
     const ratio = job.total ? job.done / job.total : 0;
     bar.style.width = (ratio * 100).toFixed(1) + "%";
-    document.getElementById("listHint").textContent =
-      `${job.done}/${job.total}${job.current ? " · 正在处理 " + job.current : ""} · ${job.elapsed}s`;
-    document.getElementById("convertLog").textContent = (job.log || []).join("\n") || "（空）";
+    document.getElementById("listHint").textContent = t("list.progress", {
+      done: job.done, total: job.total, current: job.current || "", elapsed: job.elapsed,
+    });
+    document.getElementById("convertLog").textContent = (job.log || []).join("\n") || t("common.empty");
   } else {
     renderAuto(job);
     const bar = document.querySelector("#autoBar > i");
     const ratio = job.total ? job.done / job.total : 0;
     bar.style.width = (ratio * 100).toFixed(1) + "%";
     document.getElementById("autoBar").classList.remove("hidden");
-    document.getElementById("autoSummary").textContent =
-      `${job.done}/${job.total}${job.current ? " · " + job.current : ""} · ${job.elapsed}s`;
-    document.getElementById("autoLog").textContent = (job.log || []).join("\n") || "（空）";
+    document.getElementById("autoSummary").textContent = t("list.progress", {
+      done: job.done, total: job.total, current: job.current || "", elapsed: job.elapsed,
+    });
+    document.getElementById("autoLog").textContent = (job.log || []).join("\n") || t("common.empty");
   }
 }
 
 async function cancelJob() {
   if (!activeJob) return;
   await api("/api/job/" + activeJob + "/cancel", {});
-  toast("已请求取消");
+  toast(t("toast.cancelled"));
 }
 
 async function reveal(path) {
   const data = await api("/api/reveal", { path });
-  if (data.error) toast(data.error, true);
+  if (data.error) toast(t("toast.failed", { err: data.error }), true);
 }
 
 /* 「定位」按钮：事件委托，路径原样从 data-reveal 取 */
@@ -789,20 +871,31 @@ document.getElementById("fileArea").addEventListener("click", (event) => {
 /* ---------- 歌词 ---------- */
 async function doSearch() {
   const keyword = document.getElementById("lyricKeyword").value.trim();
-  if (!keyword) { toast("输入关键词", true); return; }
+  if (!keyword) { toast(t("toast.needKeyword"), true); return; }
   const source = document.getElementById("lyricSource").value;
-  document.getElementById("hits").innerHTML = `<div class="empty">搜索中…</div>`;
+  document.getElementById("hits").innerHTML = `<div class="empty">${esc(t("lyrics.searching"))}</div>`;
   const data = await api("/api/lyrics/search", { keyword, source, limit: 20 });
-  if (data.error) { document.getElementById("hits").innerHTML = `<div class="empty">${esc(data.error)}</div>`; return; }
-  const hits = data.hits || [];
-  if (!hits.length) { document.getElementById("hits").innerHTML = `<div class="empty">没搜到。</div>`; return; }
-  document.getElementById("hits").innerHTML = hits.map((h, i) =>
+  if (data.error) {
+    document.getElementById("hits").innerHTML = `<div class="empty">${esc(data.error)}</div>`;
+    return;
+  }
+  window._hits = data.hits || [];
+  renderHits();
+}
+
+function renderHits() {
+  const hits = window._hits || [];
+  const box = document.getElementById("hits");
+  if (!hits.length) {
+    box.innerHTML = `<div class="empty">${esc(t("lyrics.none"))}</div>`;
+    return;
+  }
+  box.innerHTML = hits.map((h, i) =>
     `<div class="hit" data-index="${i}">
        <span class="t">${esc(h.title)}</span>
        <span class="a">${esc(h.artists)}</span>
        <span class="al">${esc(h.album || "")}</span>
      </div>`).join("");
-  window._hits = hits;
 }
 
 /* 搜索结果点击：事件委托 */
@@ -822,61 +915,70 @@ function selectHit(index) {
 }
 
 async function loadLyric(hit) {
-  document.getElementById("lrcText").value = "加载中…";
+  document.getElementById("lrcText").value = t("toast.loading");
   const data = await api("/api/lyrics/fetch", { id: hit.id, source: hit.source });
-  if (data.error) { document.getElementById("lrcText").value = ""; toast(data.error, true); return; }
+  if (data.error) {
+    document.getElementById("lrcText").value = "";
+    toast(t("toast.failed", { err: data.error }), true);
+    return;
+  }
   currentTranslation = data.translation || "";
-  document.getElementById("lrcText").value = data.lrc || "（这首歌没有歌词）";
+  document.getElementById("lrcText").value = data.lrc || t("toast.noLyric");
+  showLrcInfo(document.getElementById("lrcText").value);
   if (!document.getElementById("lrcTarget").value) {
     const audio = document.getElementById("lrcAudio").value.trim();
     if (audio) document.getElementById("lrcTarget").value = audio.replace(/\.[^.\\/]+$/, "") + ".lrc";
   }
-  toast(`已载入：${hit.title}`);
+  toast(t("toast.loaded", { title: hit.title }));
 }
 
 function showLrcInfo(lrc) {
-  const total = lrc.split("\n").filter(l => l.trim()).length;
-  const timed = lrc.split("\n").filter(l => /\[\d{1,3}:\d{1,2}/.test(l)).length;
-  const last = lrc.match(/\[(\d{1,3}):(\d{1,2})[.:](\d{1,3})\]/g);
-  const tail = last ? last[last.length - 1] : "";
-  document.getElementById("lrcInfo").textContent =
-    `共 ${total} 行，其中 ${timed} 行带时间戳${tail ? "，最后一行 " + tail : ""}`;
+  const lines = (lrc || "").split("\n").filter(l => l.trim());
+  const timed = lines.filter(l => /\[\d{1,3}:\d{1,2}/.test(l)).length;
+  const stamps = (lrc || "").match(/\[\d{1,3}:\d{1,2}[.:]\d{1,3}\]/g);
+  const tail = stamps && stamps.length ? stamps[stamps.length - 1] : "";
+  let text = t("lyrics.info", { total: lines.length, timed });
+  if (tail) text += t("lyrics.infoLast", { stamp: tail });
+  document.getElementById("lrcInfo").textContent = text;
 }
 
 async function importLrc() {
   const path = document.getElementById("lrcImportPath").value.trim();
-  if (!path) { toast("先用「浏览…」选一个 LRC 或 TXT 文件", true); return; }
+  if (!path) { toast(t("toast.needLrcFile"), true); return; }
   const data = await api("/api/lyrics/import", { path });
-  if (data.error) { toast(data.error, true); return; }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
   document.getElementById("lrcText").value = data.lrc;
   showLrcInfo(data.lrc);
-  toast(`已导入 ${data.lines} 行${data.timed ? "（带时间戳）" : "（纯文本，建议先打轴）"}`);
+  toast(t("toast.imported", {
+    n: data.lines,
+    kind: data.timed ? t("toast.importedTimed") : t("toast.importedPlain"),
+  }));
 }
 
 async function autoTimestamp() {
   const text = document.getElementById("lrcText").value;
-  if (!text.trim()) { toast("先粘贴歌词文本", true); return; }
+  if (!text.trim()) { toast(t("toast.pasteFirst"), true); return; }
   const interval = Number(document.getElementById("lineInterval").value) || 2;
   const data = await api("/api/lyrics/wrap", { text, interval, start: 0 });
-  if (data.error) { toast(data.error, true); return; }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
   document.getElementById("lrcText").value = data.lrc;
   showLrcInfo(data.lrc);
-  toast(`已按每行 ${interval}s 打轴，共 ${data.lines} 行；播放后可用 ±0.5s 微调`);
+  toast(t("toast.wrapped", { n: interval, lines: data.lines }));
 }
 
 async function shiftLrc(seconds) {
   const lrc = document.getElementById("lrcText").value;
-  if (!lrc.trim()) { toast("没有歌词内容", true); return; }
+  if (!lrc.trim()) { toast(t("toast.noContent"), true); return; }
   const data = await api("/api/lyrics/shift", { lrc, by: seconds });
-  if (data.error) { toast(data.error, true); return; }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
   document.getElementById("lrcText").value = data.lrc;
   showLrcInfo(data.lrc);
-  toast(`时间轴平移 ${seconds > 0 ? "+" : ""}${seconds}s`);
+  toast(t("toast.shifted", { by: (seconds > 0 ? "+" : "") + seconds }));
 }
 
 async function saveLrc() {
   const lrc = document.getElementById("lrcText").value.trim();
-  if (!lrc) { toast("没有歌词内容", true); return; }
+  if (!lrc) { toast(t("toast.noContent"), true); return; }
   const payload = {
     lrc,
     translation: currentTranslation,
@@ -887,46 +989,46 @@ async function saveLrc() {
     embed: document.getElementById("embedLyric").checked,
   };
   const data = await api("/api/lyrics/save", payload);
-  if (data.error) { toast(data.error, true); return; }
-  if (data.embedError) {
-    toast("歌词已保存，但写标签失败：" + data.embedError, true);
-  } else if (data.embedded) {
-    toast("已保存并写进音频标签：" + data.path);
-  } else {
-    toast("已保存：" + data.path);
-  }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
+  if (data.embedError) toast(t("toast.embedFailed", { err: data.embedError }), true);
+  else if (data.embedded) toast(t("toast.savedEmbedded", { path: data.path }));
+  else toast(t("toast.saved", { path: data.path }));
 }
 
 async function useAudioForSearch() {
   const path = document.getElementById("lrcAudio").value.trim();
-  if (!path) { toast("先用「浏览…」选一个音频文件", true); return; }
+  if (!path) { toast(t("toast.needAudio"), true); return; }
   const info = await api("/api/preview", { path });
-  if (info.error) { toast(info.error, true); return; }
-  const keyword = [info.title || baseName(path).replace(/\.[^.]+$/, ""), info.artist]
-    .filter(Boolean).join(" ");
+  if (info.error) { toast(t("toast.failed", { err: info.error }), true); return; }
+  const fallback = baseName(path).replace(/\.[^.]+$/, "");
+  const keyword = [info.title || fallback, info.artist].filter(Boolean).join(" ");
   document.getElementById("lyricKeyword").value = keyword;
-  document.getElementById("audioInfo").innerHTML =
-    `<span><b>${esc(info.title || "?")}</b></span><span>${esc(info.artist || "?")}</span>` +
-    `<span>${esc(info.album || "")}</span><span>${info.format || ""} / ${info.codec || ""}</span>` +
-    `<span>${info.duration ? info.duration.toFixed(1) + "s" : ""}</span>`;
+  renderAudioInfo(info);
   doSearch();
+}
+
+function renderAudioInfo(info) {
+  const bits = [];
+  if (info.title !== undefined) bits.push(`<span><b>${esc(info.title || t("common.unknown"))}</b></span>`);
+  if (info.artist) bits.push(`<span>${esc(info.artist)}</span>`);
+  if (info.album) bits.push(`<span>${esc(info.album)}</span>`);
+  if (info.format) bits.push(`<span>${esc(info.format)}${info.codec ? " / " + esc(info.codec) : ""}</span>`);
+  if (info.duration) bits.push(`<span>${Number(info.duration).toFixed(1)}s</span>`);
+  if (info.lrc) bits.push(`<span>.lrc ✓</span>`);
+  document.getElementById("audioInfo").innerHTML = bits.join("");
 }
 
 async function previewAudio() {
   const path = document.getElementById("lrcAudio").value.trim();
-  if (!path) { toast("先选一个音频文件", true); return; }
+  if (!path) { toast(t("toast.needAudio"), true); return; }
   const info = await api("/api/preview", { path });
-  if (info.error) { toast(info.error, true); return; }
-  document.getElementById("audioInfo").innerHTML =
-    `<span><b>${esc(info.title || "(无标题)")}</b></span><span>${esc(info.artist || "")}</span>` +
-    `<span>${esc(info.album || "")}</span><span>${esc(info.format || "")}</span>` +
-    `<span>${info.duration ? info.duration.toFixed(1) + "s" : ""}</span>` +
-    (info.lrc ? `<span>已有 LRC</span>` : "");
+  if (info.error) { toast(t("toast.failed", { err: info.error }), true); return; }
+  renderAudioInfo(info);
 }
 
 async function doAutoLyrics() {
   const dir = document.getElementById("autoDir").value.trim();
-  if (!dir) { toast("填一个目录", true); return; }
+  if (!dir) { toast(t("toast.needAutoDir"), true); return; }
   const payload = {
     paths: [dir],
     recursive: document.getElementById("autoRecursive").checked,
@@ -937,7 +1039,7 @@ async function doAutoLyrics() {
     encoding: document.getElementById("lrcEncoding").value,
   };
   const data = await api("/api/lyrics/auto", payload);
-  if (data.error) { toast(data.error, true); return; }
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
   activeJob = data.jobId;
   document.getElementById("btnAuto").disabled = true;
   document.getElementById("btnCancel").disabled = false;
@@ -954,14 +1056,15 @@ function renderAuto(job) {
       ? `<div class="notes">${esc(item.notes.slice(-2).join(" · "))}</div>` : "";
     return `<tr>
       <td class="name">${esc(item.name)}</td>
-      <td><span class="st ${status}">${statusLabel(status)}</span></td>
+      <td><span class="st ${status}">${esc(statusLabel(status))}</span></td>
       <td class="msg">${esc(item.message || "")}${notes}</td>
       <td class="name">${out}</td>
     </tr>`;
   }).join("");
   document.getElementById("autoArea").className = "";
   document.getElementById("autoArea").innerHTML =
-    `<table><thead><tr><th>文件</th><th>状态</th><th>匹配结果</th><th>LRC</th></tr></thead>
+    `<table><thead><tr><th>${esc(t("list.thFile"))}</th><th>${esc(t("list.thStatus"))}</th>
+     <th>${esc(t("list.thResult"))}</th><th>${esc(t("list.thOut"))}</th></tr></thead>
      <tbody>${rows}</tbody></table>`;
 }
 

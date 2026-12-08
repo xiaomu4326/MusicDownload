@@ -30,7 +30,7 @@ by a human.**
 | Generated | 2026-12-08, during a single continuous conversation |
 | Process | The operator stated requirements ("convert downloaded songs into playable formats + search lyrics", "refer to these two repos", "this exe seems to support Kugou, learn from it") → the model read public implementations, wrote code and tests, ran verification → the operator reviewed and decided to publish |
 | Algorithm sources | All from the **public repositories and public specifications** listed in [Section 10](#10-referenced-repositories); no closed-source binary was reverse engineered and no code was copied from those tools |
-| Code status | 257 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
+| Code status | 273 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
 | License | [MIT + additional non-commercial terms](LICENSE) |
 
 In other words: **judge the code by the test suite and by your own ears**, not by how complete it looks.
@@ -61,6 +61,7 @@ download folder ──┐
 | **Lyric search** | QQ Music and NetEase Cloud Music; CJK keywords supported; translations merged into bilingual LRC |
 | **Batch lyric matching** | Point it at a folder; each track is searched and gets a same-name `.lrc`. Low-confidence matches are skipped on purpose |
 | **Optional verification** | With ffmpeg installed, ffprobe/ffmpeg decode the output end to end to prove it really plays |
+| **Multilingual UI** | 简体中文 / English / 日本語, switched from the top-right dropdown and remembered; `serve --lang ja` sets the default |
 
 Not supported: Kuwo KWM (`.kwm`) — the tool says "not supported yet" instead of writing a broken file.
 
@@ -211,6 +212,12 @@ Double-click `启动.bat` (or run `python run.py`) and the local UI opens in you
 The server only listens on `127.0.0.1` and generates a random token on every start, so other web
 pages cannot drive it.
 
+**Language** is switched from the dropdown in the top-right corner (简体中文 / English / 日本語) and
+remembered in the browser. To change the default, run `python -m qmcstudio serve --lang ja` or set
+`QMCSTUDIO_LANG=en`. API error messages follow the request language (`X-QMC-Lang` header or
+`?lang=`). Command-line output is still Chinese — `--help` and the run log are not translated;
+the UI is the multilingual part.
+
 ### Want the `qmcstudio` command (optional)
 
 ```powershell
@@ -354,6 +361,7 @@ qmcstudio/
   pipeline.py    conversion pipeline (scan → decrypt → rename → tags → verify)
   lyrics.py      lyric search, LRC normalization, translation merge, filename guessing, matching
   keysdb.py      key databases (SQLite / text)
+  i18n.py        UI strings (zh / en / ja), shared by the front end and the API
   probe.py       ffprobe/ffmpeg verification (optional)
   frida_bridge.py + frida_hook.js   borrow the client (optional)
   samples.py     synthetic fixtures (used by --selftest and the tests)
@@ -385,7 +393,7 @@ The rule is "if C can do it, keep it out of a Python loop": XOR via big integers
 ## 8. Tests
 
 ```powershell
-# all offline tests (257)
+# all offline tests (273)
 python -m unittest discover -s tests -v
 
 # tests that hit the real lyric endpoints (optional)
@@ -407,6 +415,8 @@ What is covered:
 * **Pipeline** — duplicate policies, temp-file cleanup, delete-source switch, transcoding, and
   whether failure reasons are actually understandable.
 * **UI** — every element/endpoint referenced by the JS exists; paths never go into inline `onclick`.
+* **i18n** — every string exists in all three languages with matching placeholders, and every key
+  referenced by the HTML/JS really exists (otherwise a raw key would show up on screen).
 
 ---
 
