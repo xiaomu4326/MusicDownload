@@ -6,4 +6,6 @@
 *.js text eol=lf
 *.toml text eol=lf
 *.bat text eol=crlf
+LICENSE text eol=lf
+.gitattributes text eol=lf
 *.png binary
