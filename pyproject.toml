@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "QQ 音乐 / 网易云加密歌曲解密 + 歌词搜索（零第三方依赖）"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "LicenseRef-MIT-NonCommercial"
 keywords = ["qqmusic", "qmc", "mflac", "mgg", "ncm", "lrc", "lyrics"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -25,10 +25,14 @@ frida = ["frida>=16"]
 qmcstudio = "qmcstudio.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/luyikk/qqmusic_decrypt"
+Homepage = "https://github.com/xiaomu4326/MusicDownload"
+Repository = "https://github.com/xiaomu4326/MusicDownload"
+"English README" = "https://github.com/xiaomu4326/MusicDownload/blob/main/README.en.md"
+License = "https://github.com/xiaomu4326/MusicDownload/blob/main/LICENSE"
 
 [tool.setuptools]
 packages = ["qmcstudio"]
+license-files = ["LICENSE"]
 
 [tool.setuptools.package-data]
 qmcstudio = ["web/*.html", "frida_hook.js"]
