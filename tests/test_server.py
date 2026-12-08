@@ -180,6 +180,57 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("error", data)
 
+    def test_lyrics_wrap(self):
+        code, data = self.post("/api/lyrics/wrap",
+                               {"text": "甲\n乙", "interval": 1.0, "start": 0.5})
+        self.assertEqual(code, 200)
+        self.assertEqual(data["lrc"], "[00:00.50]甲\n[00:01.50]乙\n")
+        self.assertEqual(data["lines"], 2)
+
+    def test_lyrics_wrap_requires_text(self):
+        code, data = self.post("/api/lyrics/wrap", {"text": "  "})
+        self.assertEqual(code, 200)
+        self.assertIn("error", data)
+
+    def test_lyrics_wrap_rejects_bad_numbers(self):
+        code, data = self.post("/api/lyrics/wrap", {"text": "甲", "interval": "abc"})
+        self.assertIn("error", data)
+
+    def test_lyrics_shift(self):
+        code, data = self.post("/api/lyrics/shift", {"lrc": "[00:01.00]甲", "by": -0.5})
+        self.assertEqual(code, 200)
+        self.assertEqual(data["lrc"], "[00:00.50]甲\n")
+
+    def test_lyrics_import(self):
+        path = self.work / "import.lrc"
+        path.write_text("[00:01.00]甲\n[00:02.00]乙\n", encoding="utf-8")
+        code, data = self.post("/api/lyrics/import", {"path": str(path)})
+        self.assertEqual(code, 200)
+        self.assertEqual(data["lines"], 2)
+        self.assertTrue(data["timed"])
+
+    def test_lyrics_import_missing_file(self):
+        code, data = self.post("/api/lyrics/import", {"path": str(self.work / "nope.lrc")})
+        self.assertEqual(code, 200)
+        self.assertIn("error", data)
+
+    def test_lyrics_save_with_embed(self):
+        import shutil as _shutil
+
+        from qmcstudio.samples import encode_with_ffmpeg, sine_wav
+        from qmcstudio.tags import read_tags
+
+        if not _shutil.which("ffmpeg"):
+            self.skipTest("需要 ffmpeg 生成 mp3")
+        audio = self.work / "embed.mp3"
+        audio.write_bytes(encode_with_ffmpeg(sine_wav(0.3), "mp3", self.work))
+        code, data = self.post("/api/lyrics/save", {
+            "lrc": "[00:01.00]甲", "audio": str(audio), "embed": True,
+        })
+        self.assertEqual(code, 200)
+        self.assertTrue(data.get("embedded"), data)
+        self.assertIn("甲", read_tags(audio).lyrics)
+
     def test_preview(self):
         code, data = self.post("/api/preview", {"path": str(self.src / "netease.ncm")})
         self.assertEqual(code, 200)

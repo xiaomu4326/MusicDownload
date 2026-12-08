@@ -30,7 +30,7 @@ by a human.**
 | Generated | 2026-12-08, during a single continuous conversation |
 | Process | The operator stated requirements ("convert downloaded songs into playable formats + search lyrics", "refer to these two repos", "this exe seems to support Kugou, learn from it") → the model read public implementations, wrote code and tests, ran verification → the operator reviewed and decided to publish |
 | Algorithm sources | All from the **public repositories and public specifications** listed in [Section 10](#10-referenced-repositories); no closed-source binary was reverse engineered and no code was copied from those tools |
-| Code status | 233 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
+| Code status | 257 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
 | License | [MIT + additional non-commercial terms](LICENSE) |
 
 In other words: **judge the code by the test suite and by your own ears**, not by how complete it looks.
@@ -186,7 +186,8 @@ Two public read-only endpoints, no login:
 Candidates are ranked by normalized title+artist similarity (full/half width, case and punctuation
 folded). Below the threshold the tool writes **nothing** — better no lyric than a wrong one.
 Translations are merged per timestamp into `original // translation`; QQ's enhanced
-`[start,duration]text` format is converted to standard LRC first.
+`[start,duration]text` format is converted to standard LRC first. For obscure tracks that neither
+source has, see [Appendix A](#appendix-a-what-to-do-when-no-lyrics-are-found).
 
 ### 2.8 Why stay on the standard library
 
@@ -248,6 +249,11 @@ python -m qmcstudio lyrics apply D:\Music\out --translate
 python -m qmcstudio lyrics search "Yoru ni Kakeru"
 python -m qmcstudio lyrics show --id 003WFMXk4O5ywc --source qq
 python -m qmcstudio lyrics fetch --id 003WFMXk4O5ywc --source qq -o yoru.lrc
+
+# tracks the platforms simply do not have lyrics for: add your own
+python -m qmcstudio lyrics wrap notes.txt -o song.lrc --interval 2.5
+python -m qmcstudio lyrics shift song.lrc --by -0.4
+python -m qmcstudio lyrics attach song.flac song.lrc --embed
 ```
 
 ### Self-check (recommended first run)
@@ -318,7 +324,10 @@ untrustworthy" implementation.
 | POST | `/api/job/<id>/cancel` | cancel |
 | POST | `/api/lyrics/search` | search lyrics |
 | POST | `/api/lyrics/fetch` | fetch one song's lyrics |
-| POST | `/api/lyrics/save` | save a `.lrc` |
+| POST | `/api/lyrics/save` | save a `.lrc` (with `embed: true` it is also written into the tags) |
+| POST | `/api/lyrics/import` | read a local LRC/TXT file |
+| POST | `/api/lyrics/wrap` | give plain-text lyrics a uniform timeline |
+| POST | `/api/lyrics/shift` | shift the whole timeline |
 | POST | `/api/lyrics/auto` | batch match |
 | POST | `/api/preview` | read tags/duration of an audio file |
 | POST | `/api/reveal` | reveal in the file manager |
@@ -376,7 +385,7 @@ The rule is "if C can do it, keep it out of a Python loop": XOR via big integers
 ## 8. Tests
 
 ```powershell
-# all offline tests (233)
+# all offline tests (257)
 python -m unittest discover -s tests -v
 
 # tests that hit the real lyric endpoints (optional)
@@ -444,6 +453,41 @@ Repositories actually visited, cloned or read while building this (links are the
 In addition, both known routes for the Kugou `.kgg` key database (the client's encrypted database vs.
 a plaintext `ShareFileItems` table) are described in the documentation of the projects above. This
 repository implements only the latter, and the README explains why.
+
+---
+
+## Appendix A: what to do when no lyrics are found
+
+Short answer: **you cannot upload lyrics to QQ Music.** The catalogue has no public
+submission API; the client only offers a "report / correct the lyrics" feedback form
+(submitted after login, reviewed by a human), which a third-party tool cannot replace.
+
+Displaying lyrics while playing a **local** file, however, is entirely local: the QQ Music
+desktop client prefers a **same-name `.lrc`** sitting next to the audio file (you can also
+point it at a local lyric file from the lyrics menu), and lyrics embedded in the FLAC / MP3
+tags work too. So all you need is to get the lyrics next to the file.
+
+Three commands (and three buttons in the UI) cover everything from "not a single line" to
+"the timing drifts":
+
+| You want to | UI (Lyrics → Preview & save) | Command line |
+|---|---|---|
+| Give plain-text lyrics a timeline | type an interval → "按此间隔打轴" | `lyrics wrap notes.txt -o song.lrc --interval 2.5 --start 1.0` |
+| Import an existing LRC / TXT | "浏览…" → "导入" | `lyrics attach song.flac lyrics.lrc` |
+| Fix a constant offset | "−0.5s" / "+0.5s" | `lyrics shift song.lrc --by -0.4` |
+| Put it next to the audio | fill "关联音频" → "保存歌词" | `lyrics attach song.flac lyrics.lrc` |
+| Also embed into tags | tick "同时写进音频标签" | same, plus `--embed` |
+
+Notes that save you time:
+
+* **Auto-timestamping is uniform spacing** — it only makes the lyrics scroll. For per-line
+  accuracy, edit the timestamps by hand: an LRC line is just `[mm:ss.xx]` in front of the
+  text, and any text editor can do it. The ±0.5s buttons simply save you the arithmetic.
+* **One line may carry several timestamps**: `[00:02.10][01:15.30]chorus` shows at both
+  positions.
+* **Encoding** is detected on import (UTF-8 with or without BOM, UTF-16, GB18030); on save
+  you can choose `utf-8` / `utf-8-sig` / `gbk` (some car head units only read GBK).
+* **No re-decryption needed**: `.lrc` is a separate file; edit it as often as you like.
 
 ---
 

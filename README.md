@@ -26,7 +26,7 @@
 | 生成时间 | 2026-12-08，一次连续对话 |
 | 生成方式 | 操作者提出需求（"转换已下载歌曲的格式 + 搜索歌词"、"参考这两个仓库"、"这个 exe 好像支持酷狗，学习一下"）→ 模型读公开实现、写代码、写测试、跑验证 → 操作者审核并决定发布 |
 | 算法来源 | 全部来自下方 [第 10 节](#10-参考过的仓库与出处) 列出的**公开仓库与公开规范**；没有反编译任何闭源程序，也没有使用这些工具的代码 |
-| 代码状态 | 233 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
+| 代码状态 | 257 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
 | 许可证 | [MIT 正文 + 非商业附加条款](LICENSE)（版权人：近江汐莉 / Oumi Shiori） |
 
 也就是说：**代码可信度请以测试和你自己的试听为准**，不要因为"看起来完整"就假设它一定正确。
@@ -172,7 +172,7 @@ FLAC 重建元数据块（STREAMINFO 必须留在第一位，音频帧区逐字�
 
 拿到候选后按"标题 + 歌手"做归一化相似度排序（全半角/大小写/标点都折掉），
 低于阈值就**不写**——宁缺毋滥。翻译按时间戳合并成 `原文 // 译文` 的双语行；
-`[起始,时长]文本` 这种 QQ 增强格式会先转成标准 LRC。
+`[起始,时长]文本` 这种 QQ 增强格式会先转成标准 LRC。**两个源都搜不到的冷门歌怎么补，见[附录 A](#附录-a搜不到歌词怎么办自己补歌词)。**
 
 ### 2.8 为什么坚持纯标准库
 
@@ -231,6 +231,11 @@ python -m qmcstudio lyrics apply D:\Music\out --translate
 python -m qmcstudio lyrics search "夜に駆ける"
 python -m qmcstudio lyrics show --id 003WFMXk4O5ywc --source qq
 python -m qmcstudio lyrics fetch --id 003WFMXk4O5ywc --source qq -o 夜に駆ける.lrc
+
+# 平台上根本没有歌词的歌：自己补（纯文本打轴 → 挂到音频旁边）
+python -m qmcstudio lyrics wrap 冷门歌词.txt -o 歌名.lrc --interval 2.5
+python -m qmcstudio lyrics shift 歌名.lrc --by -0.4
+python -m qmcstudio lyrics attach 歌名.flac 歌名.lrc --embed
 ```
 
 ### 自检（推荐先跑一次）
@@ -298,7 +303,10 @@ QMC v2 的流密码需要"主密钥"，主密钥又从 EKey 派生。工具按�
 | POST | `/api/job/<id>/cancel` | 取消 |
 | POST | `/api/lyrics/search` | 搜索歌词 |
 | POST | `/api/lyrics/fetch` | 取某首歌的歌词 |
-| POST | `/api/lyrics/save` | 存 `.lrc` |
+| POST | `/api/lyrics/save` | 存 `.lrc`（`embed: true` 时同时写进音频标签） |
+| POST | `/api/lyrics/import` | 读本地 LRC/TXT 文件 |
+| POST | `/api/lyrics/wrap` | 纯文本歌词按间隔打时间戳 |
+| POST | `/api/lyrics/shift` | 整体平移时间轴 |
 | POST | `/api/lyrics/auto` | 批量匹配 |
 | POST | `/api/preview` | 读某个音频的标签/时长 |
 | POST | `/api/reveal` | 资源管理器定位 |
@@ -354,7 +362,7 @@ tests/           单元测试（含与参考实现的差分校验）
 ## 8. 测试
 
 ```powershell
-# 全部离线测试（233 个）
+# 全部离线测试（257 个）
 python -m unittest discover -s tests -v
 
 # 连真实接口的歌词测试（可选）
@@ -415,6 +423,36 @@ $env:QMC_LIVE=1; python -m unittest tests.test_lyrics.TestLive -v
 上述项目的文档里都有描述；本仓库只实现后者，并在文档里写明了原因。
 
 ---
+
+---
+
+## 附录 A：搜不到歌词怎么办（自己补歌词）
+
+先说结论：**没办法把歌词"上传"到 QQ 音乐服务器。** 曲库没有公开的歌词投稿接口，
+客户端里只有"歌词报错 / 纠错"这类反馈入口（登录后提交，人工审核），第三方工具代劳不了。
+
+但"播放时能看见歌词"这件事，本地是可以解决的：QQ 音乐 PC 端播放**本地文件**时会优先用
+音频同目录下的**同名 `.lrc`**（也可以在客户端的歌词菜单里手动关联本地歌词）；歌词嵌进
+FLAC / MP3 的标签里同样能显示。所以只要把歌词放到文件旁边就行。
+
+工具里对应三条命令 / 三个按钮，覆盖从"一句话都没有"到"时间轴歪了"的各种情况：
+
+| 你想做的 | 界面（歌词 → 预览与保存） | 命令行 |
+|---|---|---|
+| 纯文本歌词打时间轴 | 填间隔 → 「按此间隔打轴」 | `lyrics wrap 歌词.txt -o 歌名.lrc --interval 2.5 --start 1.0` |
+| 导入现成的 LRC / TXT | 「浏览…」→「导入」 | `lyrics attach 歌.flac 歌词.lrc` |
+| 整体快了/慢了 | 「−0.5s」/「+0.5s」 | `lyrics shift 歌名.lrc --by -0.4` |
+| 落到音频旁边 | 填「关联音频」→「保存歌词」 | `lyrics attach 歌.flac 歌词.lrc` |
+| 同时写进标签 | 勾「同时写进音频标签」 | 同上加 `--embed` |
+
+几个实用细节：
+
+* **打轴是均分**，只保证歌词能动；要逐句对齐就手动改时间戳——LRC 就是每行前面加
+  `[mm:ss.xx]`，任何文本编辑器都能改，工具里的 ±0.5s 只是省得你逐行算。
+* **同一句可以挂多个时间戳**：`[00:02.10][01:15.30]副歌重复` 这样播放到两处都会显示。
+* **编码**：导入时自动识别 UTF-8（含 BOM）、UTF-16、GB18030；保存可选
+  `utf-8` / `utf-8-sig` / `gbk`（有些车载和老播放器只认 GBK）。
+* **改完不必重新解密**：`.lrc` 是独立文件，改多少次都不影响音频。
 
 ---
 

@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from qmcstudio import lyrics as L
+from qmcstudio.samples import sine_wav
 
 LIVE = os.environ.get("QMC_LIVE") == "1"
 
@@ -131,6 +132,102 @@ class TestMatching(unittest.TestCase):
         text = L.describe_hits(self.hits()[:2])
         self.assertIn("1.", text)
         self.assertIn("YOASOBI", text)
+
+
+class TestAutoTimestamp(unittest.TestCase):
+    def test_empty(self):
+        self.assertEqual(L.auto_timestamp(""), "")
+        self.assertEqual(L.auto_timestamp("  \n\n "), "")
+
+    def test_even_spacing(self):
+        self.assertEqual(L.auto_timestamp("甲\n乙", interval=1.0),
+                         "[00:00.00]甲\n[00:01.00]乙\n")
+
+    def test_start_offset_and_blank_lines(self):
+        self.assertEqual(L.auto_timestamp("甲\n\n乙", interval=2.0, start=1.0),
+                         "[00:01.00]甲\n[00:03.00]乙\n")
+
+    def test_keeps_metadata_lines(self):
+        self.assertEqual(L.auto_timestamp("[ti:T]\n[ar:A]\n甲", interval=2.0),
+                         "[ti:T]\n[ar:A]\n[00:00.00]甲\n")
+
+    def test_never_double_stamps(self):
+        src = "[00:01.00]甲\n[00:02.00]乙"
+        self.assertEqual(L.auto_timestamp(src, interval=2.0),
+                         "[00:01.00]甲\n[00:02.00]乙\n")
+
+    def test_interval_floor(self):
+        self.assertEqual(L.auto_timestamp("甲", interval=0), "[00:00.00]甲\n")
+
+
+class TestShiftLrc(unittest.TestCase):
+    def test_positive(self):
+        self.assertEqual(L.shift_lrc("[00:01.00]甲", 0.5), "[00:01.50]甲\n")
+
+    def test_negative(self):
+        self.assertEqual(L.shift_lrc("[00:01.00]甲", -0.5), "[00:00.50]甲\n")
+
+    def test_clamped_at_zero(self):
+        self.assertEqual(L.shift_lrc("[00:00.10]甲", -5), "[00:00.00]甲\n")
+
+    def test_metadata_untouched(self):
+        self.assertEqual(L.shift_lrc("[ti:x]\n[00:01.00]甲", 1),
+                         "[ti:x]\n[00:02.00]甲\n")
+
+    def test_multiple_stamps(self):
+        self.assertEqual(L.shift_lrc("[00:01.00][00:03.00]副歌", 0.25),
+                         "[00:01.25][00:03.25]副歌\n")
+
+    def test_minute_carry(self):
+        self.assertEqual(L.shift_lrc("[00:59.90]甲", 0.2), "[01:00.10]甲\n")
+
+    def test_empty(self):
+        self.assertEqual(L.shift_lrc("", 1), "")
+
+
+class TestReadAndAttach(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="qmc_lrc2_"))
+
+    def test_read_encodings(self):
+        payload = "[00:01.00]中文 テスト\n"
+        for enc in ("utf-8", "utf-8-sig", "gb18030"):
+            path = self.dir / f"{enc}.lrc"
+            path.write_bytes(payload.encode(enc))
+            self.assertEqual(L.read_lrc_file(path), payload, enc)
+        path = self.dir / "u16.lrc"
+        path.write_bytes("[00:01.00]十六\n".encode("utf-16"))
+        self.assertEqual(L.read_lrc_file(path), "[00:01.00]十六\n")
+
+    def test_attach_writes_sidecar(self):
+        audio = self.dir / "song.wav"
+        audio.write_bytes(sine_wav(0.2))
+        target = L.attach_lrc(audio, "[00:01.00]甲")
+        self.assertEqual(target.name, "song.lrc")
+        self.assertEqual(target.read_text(encoding="utf-8"), "[00:01.00]甲\n")
+
+    def test_attach_refuses_overwrite(self):
+        audio = self.dir / "song.wav"
+        audio.write_bytes(sine_wav(0.2))
+        L.attach_lrc(audio, "[00:01.00]甲")
+        with self.assertRaises(FileExistsError):
+            L.attach_lrc(audio, "[00:02.00]乙", overwrite=False)
+        self.assertEqual(audio.with_suffix(".lrc").read_text(encoding="utf-8"),
+                         "[00:01.00]甲\n")
+
+    def test_attach_embed_into_mp3(self):
+        import shutil as _shutil
+
+        from qmcstudio.samples import encode_with_ffmpeg
+        from qmcstudio.tags import read_tags
+
+        if not _shutil.which("ffmpeg"):
+            self.skipTest("需要 ffmpeg 生成 mp3")
+        data = encode_with_ffmpeg(sine_wav(0.3), "mp3", self.dir)
+        audio = self.dir / "song.mp3"
+        audio.write_bytes(data)
+        L.attach_lrc(audio, "[00:01.00]甲\n[00:03.00]乙", embed=True)
+        self.assertIn("甲", read_tags(audio).lyrics)
 
 
 class TestWriteLrc(unittest.TestCase):

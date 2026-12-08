@@ -252,6 +252,100 @@ def _ms_to_stamp(ms: int) -> str:
     return f"[{minutes:02d}:{seconds:02d}.{millis // 10:02d}]"
 
 
+def _stamp_to_ms(minutes: str, seconds: str, frac: str | None) -> int:
+    """``[mm:ss.xx]`` 的各段 → 毫秒。"""
+    centi = (frac or "0").ljust(3, "0")[:3]
+    return int(minutes) * 60000 + int(seconds) * 1000 + int(centi)
+
+
+def auto_timestamp(text: str, *, interval: float = 2.0, start: float = 0.0) -> str:
+    """把**没有时间戳**的纯文本歌词按固定间隔打上时间戳。
+
+    用途：某些歌在平台上就是没有歌词，只能从别处复制一段纯文本过来。LRC 播放器
+    大多需要时间戳才会滚动，所以这里按 ``interval`` 秒均分——不精确，但至少能动，
+    之后可以用 :func:`shift_lrc` 整体校准。
+
+    已经有时间戳的输入会原样规范化返回（不会重复打轴）。``[ti:]/[ar:]`` 这类
+    元数据行会被保留在开头。
+    """
+    if not text or not text.strip():
+        return ""
+    if has_timestamps(text):
+        return normalize_lrc(text)
+
+    meta: list[str] = []
+    lines: list[str] = []
+    for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = raw.strip().lstrip("\ufeff")
+        if not line:
+            continue
+        (meta if _ID_TAG.match(line) else lines).append(line)
+
+    step = max(0.1, float(interval or 2.0))
+    position = max(0.0, float(start or 0.0))
+    out = list(meta)
+    for line in lines:
+        out.append(f"{_ms_to_stamp(int(round(position * 1000)))}{line}")
+        position += step
+    return "\n".join(out) + ("\n" if out else "")
+
+
+def shift_lrc(lrc: str, seconds: float) -> str:
+    """整体平移时间轴（秒，可正可负），小于 0 的时间夹到 0。
+
+    用于"歌词整体快了/慢了"的校准；元数据行不受影响。
+    """
+    if not lrc or not lrc.strip():
+        return ""
+    offset = int(round(float(seconds or 0.0) * 1000))
+    out: list[str] = []
+    for line in lrc.replace("\r\n", "\n").split("\n"):
+        if not line.strip():
+            out.append(line)
+            continue
+
+        def repl(match: re.Match) -> str:
+            ms = _stamp_to_ms(match.group(1), match.group(2), match.group(3))
+            return _ms_to_stamp(max(0, ms + offset))
+
+        out.append(_TIME_TAG.sub(repl, line))
+    text = "\n".join(out).rstrip("\n")
+    return text + "\n" if text else ""
+
+
+def read_lrc_file(path: str | Path) -> str:
+    """读一个 LRC/TXT 文件，自动识别 UTF-8（含 BOM）、UTF-16、GB18030。"""
+    data = Path(path).read_bytes()
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return data.decode("utf-16", "replace")
+    for encoding in ("utf-8-sig", "utf-8", "gb18030"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return data.decode("utf-8", "replace")
+
+
+def attach_lrc(audio: str | Path, lrc_text: str, *, overwrite: bool = True,
+               encoding: str = "utf-8", embed: bool = False) -> Path:
+    """把歌词写成音频同目录同名的 ``.lrc``（QQ 音乐等客户端会优先读它）。
+
+    ``embed=True`` 时同时写进音频标签（需要 :mod:`qmcstudio.tags` 支持该格式）。
+    """
+    path = Path(audio)
+    target = path.with_suffix(".lrc")
+    if target.exists() and not overwrite:
+        raise FileExistsError(f"{target} 已存在")
+    write_lrc(target, lrc_text, encoding)
+    if embed:
+        from .tags import read_tags, write_tags
+
+        tags = read_tags(path)
+        tags.lyrics = read_lrc_file(target)
+        write_tags(path, tags)
+    return target
+
+
 def write_lrc(path: str | Path, text: str, encoding: str = "utf-8") -> Path:
     """写 LRC 文件（``utf-8`` / ``utf-8-sig`` / ``gbk``）。"""
     p = Path(path)

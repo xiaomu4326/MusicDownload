@@ -406,7 +406,60 @@ def api_lyrics_save(payload: dict) -> dict:
         written = lyrics.write_lrc(path, lrc, payload.get("encoding") or "utf-8")
     except OSError as exc:
         return {"error": f"写入失败：{exc}"}
-    return {"path": str(written)}
+    result = {"path": str(written)}
+    if payload.get("embed") and audio:
+        try:
+            from .pipeline import apply_lyrics_to_tags
+
+            apply_lyrics_to_tags(audio, written)
+            result["embedded"] = True
+        except Exception as exc:  # noqa: BLE001 - 嵌入失败不该推翻已写好的 lrc
+            result["embedError"] = f"{type(exc).__name__}: {exc}"
+    return result
+
+
+def api_lyrics_import(payload: dict) -> dict:
+    """从本地 LRC/TXT 文件读取歌词（界面的「导入」按钮）。"""
+    raw = (payload.get("path") or "").strip()
+    if not raw:
+        return {"error": "缺少文件路径"}
+    path = Path(raw).expanduser()
+    if not path.is_file():
+        return {"error": "文件不存在"}
+    try:
+        text = lyrics.read_lrc_file(path)
+    except OSError as exc:
+        return {"error": f"读取失败：{exc}"}
+    lines = sum(1 for line in text.splitlines() if line.strip())
+    return {"lrc": text, "lines": lines, "timed": lyrics.has_timestamps(text)}
+
+
+def api_lyrics_wrap(payload: dict) -> dict:
+    """纯文本歌词按固定间隔打时间戳。"""
+    text = payload.get("text") or ""
+    if not text.strip():
+        return {"error": "没有歌词文本"}
+    try:
+        interval = float(payload.get("interval") or 2.0)
+        start = float(payload.get("start") or 0.0)
+    except (TypeError, ValueError):
+        return {"error": "间隔/起点必须是数字"}
+    wrapped = lyrics.auto_timestamp(text, interval=interval, start=start)
+    lines = sum(1 for line in wrapped.splitlines() if lyrics.has_timestamps(line))
+    return {"lrc": wrapped, "lines": lines, "interval": interval, "start": start}
+
+
+def api_lyrics_shift(payload: dict) -> dict:
+    """整体平移时间轴。"""
+    lrc = payload.get("lrc") or ""
+    if not lrc.strip():
+        return {"error": "没有歌词内容"}
+    try:
+        seconds = float(payload.get("by") or 0.0)
+    except (TypeError, ValueError):
+        return {"error": "平移量必须是数字"}
+    shifted = lyrics.shift_lrc(lrc, seconds)
+    return {"lrc": shifted, "by": seconds}
 
 
 def api_lyrics_auto(payload: dict) -> dict:
@@ -602,6 +655,9 @@ class Handler(BaseHTTPRequestHandler):
             "/api/lyrics/search": api_lyrics_search,
             "/api/lyrics/fetch": api_lyrics_fetch,
             "/api/lyrics/save": api_lyrics_save,
+            "/api/lyrics/import": api_lyrics_import,
+            "/api/lyrics/wrap": api_lyrics_wrap,
+            "/api/lyrics/shift": api_lyrics_shift,
             "/api/lyrics/auto": api_lyrics_auto,
             "/api/preview": api_preview,
             "/api/reveal": api_reveal,

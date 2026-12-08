@@ -13,8 +13,9 @@ from pathlib import Path
 
 from . import __version__
 from .keysdb import KeyStore, KeyStoreError, guess_default_stores
-from .lyrics import (LyricError, fetch, get_provider, merge_translation, normalize_lrc,
-                     search, write_lrc)
+from .lyrics import (LyricError, attach_lrc, auto_timestamp, fetch, get_provider,
+                     merge_translation, normalize_lrc, read_lrc_file, search, shift_lrc,
+                     has_timestamps, write_lrc)
 from .pipeline import (ENCRYPTED_EXTS, Options, classify, collect_audio_files, convert_file,
                        fetch_lyrics_for, scan)
 from .qmc import DecryptError, NeedKeyError
@@ -256,6 +257,69 @@ def cmd_lyrics(args) -> int:
         target = Path(args.out) if args.out else Path(f"{args.id}.lrc")
         write_lrc(target, text, args.encoding)
         say(f"已保存：{target}")
+        return 0
+
+    if args.action == "wrap":
+        source = args.keyword or (args.inputs[0] if args.inputs else "")
+        if not source:
+            say("请给它一个纯文本歌词文件，例如：qmcstudio lyrics wrap 歌词.txt -o 歌名.lrc")
+            return 2
+        path = Path(source).expanduser()
+        if not path.is_file():
+            say(f"文件不存在：{path}")
+            return 2
+        text = read_lrc_file(path)
+        lrc = auto_timestamp(text, interval=args.interval, start=args.start)
+        if not lrc:
+            say("这个文件里没有可用的歌词文本。")
+            return 1
+        target = Path(args.out).expanduser() if args.out else path.with_suffix(".lrc")
+        write_lrc(target, lrc, args.encoding)
+        lines = sum(1 for line in lrc.splitlines() if has_timestamps(line))
+        say(f"已生成：{target}（{lines} 行，间隔 {args.interval:g}s，起点 {args.start:g}s）")
+        say("提示：时间轴是均分的，播放后用 `lyrics shift` 整体校准，或到界面里微调。")
+        return 0
+
+    if args.action == "shift":
+        source = args.keyword or (args.inputs[0] if args.inputs else "")
+        if not source:
+            say("请给它一个 LRC 文件，例如：qmcstudio lyrics shift 歌名.lrc --by -0.4")
+            return 2
+        path = Path(source).expanduser()
+        if not path.is_file():
+            say(f"文件不存在：{path}")
+            return 2
+        lrc = shift_lrc(read_lrc_file(path), args.by)
+        target = Path(args.out).expanduser() if args.out else path
+        write_lrc(target, lrc, args.encoding)
+        say(f"已{('原地' if target == path else '')}写入：{target}（平移 {args.by:+g}s）")
+        return 0
+
+    if args.action == "attach":
+        args_list = ([args.keyword] if args.keyword else []) + list(args.inputs)
+        if len(args_list) < 2:
+            say("用法：qmcstudio lyrics attach 歌曲.flac 歌词.lrc [--embed]")
+            return 2
+        audio, lrc_path = Path(args_list[0]).expanduser(), Path(args_list[1]).expanduser()
+        if not audio.is_file():
+            say(f"音频文件不存在：{audio}")
+            return 2
+        if not lrc_path.is_file():
+            say(f"歌词文件不存在：{lrc_path}")
+            return 2
+        try:
+            target = attach_lrc(audio, read_lrc_file(lrc_path),
+                                overwrite=args.overwrite, encoding=args.encoding,
+                                embed=args.embed)
+        except FileExistsError:
+            say(f"{audio.with_suffix('.lrc')} 已存在；要覆盖请加 --overwrite")
+            return 1
+        except Exception as exc:  # noqa: BLE001 - 单文件失败不该中断
+            say(f"写入失败：{exc}")
+            return 1
+        say(f"已写入：{target}")
+        if args.embed:
+            say("已同时写进音频标签")
         return 0
 
     if args.action == "apply":
@@ -507,8 +571,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_scan)
 
     # lyrics
-    p = sub.add_parser("lyrics", help="搜索/下载/批量匹配歌词")
-    p.add_argument("action", choices=("search", "show", "fetch", "apply"))
+    p = sub.add_parser("lyrics",
+                       help="搜索/下载/批量匹配/补写歌词（搜不到时可自己补）")
+    p.add_argument("action",
+                   choices=("search", "show", "fetch", "apply", "wrap", "shift", "attach"))
     p.add_argument("keyword", nargs="?", default="", help="搜索关键词（search 用）")
     p.add_argument("inputs", nargs="*", help="音频文件或目录（apply 用）")
     p.add_argument("--id", help="歌曲 ID / songmid（show / fetch 用）")
@@ -520,6 +586,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--embed", action="store_true", help="写入音频标签")
     p.add_argument("--overwrite", action="store_true", help="覆盖已有 LRC")
     p.add_argument("--no-recursive", action="store_true")
+    p.add_argument("--interval", type=float, default=2.0,
+                   help="wrap 用：每行间隔秒数（默认 2.0）")
+    p.add_argument("--start", type=float, default=0.0,
+                   help="wrap 用：第一行的起始时间（默认 0）")
+    p.add_argument("--by", type=float, default=0.0,
+                   help="shift 用：平移秒数，可负（如 -0.4）")
     p.add_argument("-v", "--verbose", action="store_true")
     p.set_defaults(func=cmd_lyrics)
 
