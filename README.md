@@ -27,7 +27,7 @@
 | 生成方式 | 操作者提出需求（"转换已下载歌曲的格式 + 搜索歌词"、"参考这两个仓库"、"这个 exe 好像支持酷狗，学习一下"）→ 模型读公开实现、写代码、写测试、跑验证 → 操作者审核并决定发布 |
 | 算法来源 | 全部来自下方 [第 10 节](#10-参考过的仓库与出处) 列出的**公开仓库与公开规范**；没有反编译任何闭源程序，也没有使用这些工具的代码 |
 | 代码状态 | 273 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
-| 许可证 | [MIT 正文 + 非商业附加条款](LICENSE)（版权人：近江汐莉 / Oumi Shiori） |
+| 许可证 | [MIT 正文 + 非商业附加条款](LICENSE)（版权人：近江汐莉） |
 
 也就是说：**代码可信度请以测试和你自己的试听为准**，不要因为"看起来完整"就假设它一定正确。
 
@@ -516,7 +516,7 @@ FLAC / MP3 的标签里同样能显示。所以只要把歌词放到文件旁边
 
 ## 许可证与链接
 
-* [MIT License + Additional Terms（许可证正文为英文）](LICENSE) —— Copyright (c) 2026 近江汐莉 (Oumi Shiori)
+* [MIT License + Additional Terms（许可证正文为英文）](LICENSE) —— Copyright (c) 2026 近江汐莉
 * 英文版说明：[README.en.md](README.en.md)
 * 项目源码：<https://github.com/xiaomu4326/MusicDownload>
 

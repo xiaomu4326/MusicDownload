@@ -561,5 +561,5 @@ If you disagree with any of the above, please do not use this project.
 
 ## Licenses and links
 
-* [MIT License + additional non-commercial terms](LICENSE) — Copyright (c) 2026 近江汐莉 (Oumi Shiori)
+* [MIT License + additional non-commercial terms](LICENSE) — Copyright (c) 2026 近江汐莉
 * Chinese README: [README.md](README.md)
