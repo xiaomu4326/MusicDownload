@@ -70,20 +70,31 @@ class TestWebAssets(unittest.TestCase):
 
     def test_logo_assets(self):
         assets = HTML_PATH.parent / "assets"
-        logo = assets / "logo.jpg"
+        logo = assets / "logo.png"
         favicon = assets / "favicon.png"
-        self.assertTrue(logo.is_file(), "缺少 logo.jpg")
+        self.assertTrue(logo.is_file(), "缺少 logo.png")
         self.assertTrue(favicon.is_file(), "缺少 favicon.png")
-        # JPEG / PNG 魔数
-        self.assertEqual(logo.read_bytes()[:2], b"\xff\xd8")
-        self.assertEqual(favicon.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
-        # 体积控制（别把几 MB 的原图塞进仓库）
-        self.assertLess(logo.stat().st_size, 200 * 1024)
-        self.assertLess(favicon.stat().st_size, 100 * 1024)
+        for path in (logo, favicon):
+            data = path.read_bytes()
+            self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n", f"{path.name} 不是 PNG")
+            # IHDR 第 25 字节是色彩类型：6 = RGBA（带 alpha）
+            self.assertEqual(data[25], 6, f"{path.name} 应该带 alpha 通道")
+            self.assertLess(path.stat().st_size, 200 * 1024, f"{path.name} 太大了")
+
+    def test_logo_has_transparency(self):
+        """顶部 logo 必须是透明底，不能是白底方图。"""
+        from PIL import Image
+
+        logo = HTML_PATH.parent / "assets" / "logo.png"
+        image = Image.open(logo).convert("RGBA")
+        alpha = image.getchannel("A")
+        transparent = sum(alpha.histogram()[:8])
+        ratio = transparent / (image.width * image.height)
+        self.assertGreater(ratio, 0.2, f"透明像素只占 {ratio:.1%}，看起来还是白底图")
 
     def test_logo_is_referenced(self):
         html = read_html()
-        self.assertIn("assets/logo.jpg", html)
+        self.assertIn("assets/logo.png", html)
         self.assertIn("assets/favicon.png", html)
 
     def test_no_leftover_debug_text(self):

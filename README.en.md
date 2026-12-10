@@ -30,7 +30,7 @@ by a human.**
 | Generated | 2026-12-08, during a single continuous conversation |
 | Process | The operator stated requirements ("convert downloaded songs into playable formats + search lyrics", "refer to these two repos", "this exe seems to support Kugou, learn from it") → the model read public implementations, wrote code and tests, ran verification → the operator reviewed and decided to publish |
 | Algorithm sources | All from the **public repositories and public specifications** listed in [Section 10](#10-referenced-repositories); no closed-source binary was reverse engineered and no code was copied from those tools |
-| Code status | 279 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
+| Code status | 280 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
 | License | [MIT + additional non-commercial terms](LICENSE) |
 
 In other words: **judge the code by the test suite and by your own ears**, not by how complete it looks.
@@ -396,7 +396,7 @@ The rule is "if C can do it, keep it out of a Python loop": XOR via big integers
 ## 8. Tests
 
 ```powershell
-# all offline tests (279)
+# all offline tests (280)
 python -m unittest discover -s tests -v
 
 # tests that hit the real lyric endpoints (optional)

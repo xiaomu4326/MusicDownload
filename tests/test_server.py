@@ -253,7 +253,7 @@ class ServerTest(unittest.TestCase):
         self.assertNotIn("Oumi", payload["text"])
 
     def test_static_assets(self):
-        for path, expected in (("/assets/logo.jpg", "image/jpeg"),
+        for path, expected in (("/assets/logo.png", "image/png"),
                                ("/assets/favicon.png", "image/png"),
                                ("/favicon.ico", "image/png")):
             code, body = self.get(path)

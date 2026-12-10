@@ -40,9 +40,8 @@
     padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); margin-bottom: 18px;
   }
   .logo {
-    width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
-    object-fit: cover; background: #fff; border: 1px solid var(--line);
-    box-shadow: 0 6px 18px rgba(78,161,255,.28);
+    width: 44px; height: 44px; flex: 0 0 auto; object-fit: contain;
+    filter: drop-shadow(0 4px 12px rgba(78, 161, 255, .45));
   }
   .title { font-size: 17px; font-weight: 650; letter-spacing: .2px; }
   .title small { color: var(--text-faint); font-weight: 400; margin-left: 8px; }
@@ -207,8 +206,8 @@
 
   .about-hero { display: flex; gap: 18px; align-items: center; }
   .about-avatar {
-    width: 96px; height: 96px; border-radius: 22px; object-fit: cover; flex: 0 0 auto;
-    background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow);
+    width: 108px; height: 108px; flex: 0 0 auto; object-fit: contain;
+    filter: drop-shadow(0 14px 28px rgba(78, 161, 255, .32));
   }
   .card h2.about-name {
     font-size: 20px; font-weight: 700; margin: 0 0 6px;
@@ -247,7 +246,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <img class="logo" src="assets/logo.jpg" alt="QMC Studio" width="40" height="40">
+    <img class="logo" src="assets/logo.png" alt="QMC Studio" width="44" height="44">
     <div class="title">QMC Studio <small>v__QMC_VERSION__ · <span data-i18n="app.subtitle">解密 + 歌词</span></small></div>
     <div class="badges">
       <select id="langSelect" title="Language / 语言 / 言語" aria-label="Language"></select>
@@ -469,7 +468,7 @@
   <!-- ============ 关于 ============ -->
   <section id="tab-about" class="hidden">
     <div class="card about-hero">
-      <img class="about-avatar" src="assets/logo.jpg" alt="QMC Studio">
+      <img class="about-avatar" src="assets/logo.png" alt="QMC Studio">
       <div>
         <h2 class="about-name">QMC Studio <small>v__QMC_VERSION__</small></h2>
         <p class="about-tagline" data-i18n="about.tagline"></p>
