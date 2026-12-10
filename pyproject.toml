@@ -35,4 +35,4 @@ packages = ["qmcstudio"]
 license-files = ["LICENSE"]
 
 [tool.setuptools.package-data]
-qmcstudio = ["web/*.html", "frida_hook.js"]
+qmcstudio = ["web/*.html", "web/assets/*", "frida_hook.js"]

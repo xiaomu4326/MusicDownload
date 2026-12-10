@@ -68,6 +68,24 @@ class TestWebAssets(unittest.TestCase):
                if "${" in match]
         self.assertEqual(bad, [], f"这些 onclick 里带了模板变量：{bad}")
 
+    def test_logo_assets(self):
+        assets = HTML_PATH.parent / "assets"
+        logo = assets / "logo.jpg"
+        favicon = assets / "favicon.png"
+        self.assertTrue(logo.is_file(), "缺少 logo.jpg")
+        self.assertTrue(favicon.is_file(), "缺少 favicon.png")
+        # JPEG / PNG 魔数
+        self.assertEqual(logo.read_bytes()[:2], b"\xff\xd8")
+        self.assertEqual(favicon.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        # 体积控制（别把几 MB 的原图塞进仓库）
+        self.assertLess(logo.stat().st_size, 200 * 1024)
+        self.assertLess(favicon.stat().st_size, 100 * 1024)
+
+    def test_logo_is_referenced(self):
+        html = read_html()
+        self.assertIn("assets/logo.jpg", html)
+        self.assertIn("assets/favicon.png", html)
+
     def test_no_leftover_debug_text(self):
         html = read_html()
         for noise in ("TODO", "FIXME", "console.log", "debugger"):

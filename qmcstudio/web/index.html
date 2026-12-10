@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/favicon.png" type="image/png">
 <title data-i18n="app.title">QMC Studio</title>
 <style>
   :root {
@@ -39,9 +40,9 @@
     padding-bottom: 16px; border-bottom: 1px solid var(--line-soft); margin-bottom: 18px;
   }
   .logo {
-    width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto;
-    background: linear-gradient(140deg, #4ea1ff, #7d5cff 55%, #ff77c8);
-    display: grid; place-items: center; font-size: 19px; box-shadow: 0 6px 18px rgba(78,161,255,.28);
+    width: 40px; height: 40px; border-radius: 12px; flex: 0 0 auto;
+    object-fit: cover; background: #fff; border: 1px solid var(--line);
+    box-shadow: 0 6px 18px rgba(78,161,255,.28);
   }
   .title { font-size: 17px; font-weight: 650; letter-spacing: .2px; }
   .title small { color: var(--text-faint); font-weight: 400; margin-left: 8px; }
@@ -204,6 +205,37 @@
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #toast.err { border-color: rgba(255,107,107,.5); color: #ffd7d7; }
 
+  .about-hero { display: flex; gap: 18px; align-items: center; }
+  .about-avatar {
+    width: 96px; height: 96px; border-radius: 22px; object-fit: cover; flex: 0 0 auto;
+    background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow);
+  }
+  .card h2.about-name {
+    font-size: 20px; font-weight: 700; margin: 0 0 6px;
+    letter-spacing: .2px; text-transform: none; color: var(--text);
+  }
+  .card h2.about-name small {
+    color: var(--text-faint); font-weight: 400; font-size: 12.5px;
+    margin-left: 8px; letter-spacing: 0;
+  }
+  .about-tagline { margin: 0; color: var(--text-dim); font-size: 13.5px; }
+  .about-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .about-table th {
+    width: 132px; color: var(--text-faint); font-weight: 600; text-transform: none;
+    letter-spacing: 0; font-size: 12.5px; vertical-align: top; padding: 8px 10px 8px 0;
+  }
+  .about-table td { color: var(--text); word-break: break-word; padding: 8px 0; }
+  .about-table td .mono { font-size: 12.5px; }
+  .btn-link {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    padding: 9px 16px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--bg-soft); color: var(--text); font-weight: 600;
+  }
+  .btn-link:hover { background: #1d2530; }
+  .about-links { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 4px; }
+  details#licenseBox { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 12px; }
+  details#licenseBox summary { cursor: pointer; color: var(--text-dim); font-size: 13px; font-weight: 600; }
+
   .hidden { display: none !important; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
@@ -215,7 +247,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="logo">♪</div>
+    <img class="logo" src="assets/logo.jpg" alt="QMC Studio" width="40" height="40">
     <div class="title">QMC Studio <small>v__QMC_VERSION__ · <span data-i18n="app.subtitle">解密 + 歌词</span></small></div>
     <div class="badges">
       <select id="langSelect" title="Language / 语言 / 言語" aria-label="Language"></select>
@@ -228,6 +260,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="convert" data-i18n="tab.convert">格式转换</button>
     <button class="tab-btn" data-tab="lyrics" data-i18n="tab.lyrics">歌词</button>
+    <button class="tab-btn" data-tab="about" data-i18n="tab.about">关于</button>
   </nav>
 
   <!-- ============ 转换 ============ -->
@@ -432,6 +465,47 @@
       <pre class="log" id="autoLog" style="margin-top:12px" data-i18n="common.waiting">（等待开始）</pre>
     </div>
   </section>
+
+  <!-- ============ 关于 ============ -->
+  <section id="tab-about" class="hidden">
+    <div class="card about-hero">
+      <img class="about-avatar" src="assets/logo.jpg" alt="QMC Studio">
+      <div>
+        <h2 class="about-name">QMC Studio <small>v__QMC_VERSION__</small></h2>
+        <p class="about-tagline" data-i18n="about.tagline"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="about.basics">基本信息</h2>
+      <table class="about-table"><tbody id="aboutTable"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="about.licenseTitle">许可证</h2>
+      <p class="notes" style="margin:0 0 4px" data-i18n="about.aiNotice"></p>
+      <div class="about-links">
+        <a class="btn-link" id="licenseLink" href="#" target="_blank" rel="noopener">
+          <span data-i18n="about.openGithub">在 GitHub 上查看</span>
+        </a>
+        <button onclick="copyRepo()" data-i18n="about.copyRepo">复制仓库地址</button>
+      </div>
+      <details id="licenseBox">
+        <summary data-i18n="about.licenseHint">展开查看全文</summary>
+        <pre class="log" id="licenseText" style="margin-top:10px"></pre>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="about.ackTitle">参考与致谢</h2>
+      <p class="notes" style="margin:0" data-i18n="about.ackNote"></p>
+      <div class="kv" id="ackList" style="gap:10px;margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <p class="notes" style="margin:0" data-i18n="about.disclaimer"></p>
+    </div>
+  </section>
 </div>
 
 <dialog id="picker">
@@ -467,6 +541,7 @@ let currentTranslation = "";
 let pickTarget = null;
 let pickMode = "dir";
 let pickCurrent = "";
+let ABOUT = null;
 
 /* ---------- 多语言 ---------- */
 function t(key, vars) {
@@ -563,7 +638,7 @@ async function boot() {
   renderBadges();
   renderChips();
   const initial = (location.hash || "").replace("#", "");
-  setTab(initial === "lyrics" ? "lyrics" : "convert");
+  setTab(TABS.includes(initial) ? initial : "convert");
 }
 
 document.getElementById("langSelect").addEventListener("change", async (event) => {
@@ -621,11 +696,15 @@ document.getElementById("suggestChips").addEventListener("click", (event) => {
 });
 
 /* ---------- 标签页 ---------- */
+const TABS = ["convert", "lyrics", "about"];
+
 function setTab(name) {
+  if (!TABS.includes(name)) name = "convert";
   document.querySelectorAll(".tab-btn").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.tab === name));
-  document.getElementById("tab-convert").classList.toggle("hidden", name !== "convert");
-  document.getElementById("tab-lyrics").classList.toggle("hidden", name !== "lyrics");
+  TABS.forEach(tab =>
+    document.getElementById("tab-" + tab).classList.toggle("hidden", tab !== name));
+  if (name === "about") loadAbout();
   if (location.hash !== "#" + name) {
     history.replaceState(null, "", "#" + name);
   }
@@ -1067,6 +1146,62 @@ function renderAuto(job) {
      <th>${esc(t("list.thResult"))}</th><th>${esc(t("list.thOut"))}</th></tr></thead>
      <tbody>${rows}</tbody></table>`;
 }
+
+/* ---------- 关于 ---------- */
+async function loadAbout(force) {
+  if (ABOUT && !force) { renderAbout(); return; }
+  const data = await api("/api/about");
+  if (data.error) { toast(t("toast.failed", { err: data.error }), true); return; }
+  ABOUT = data;
+  renderAbout();
+}
+
+function renderAbout() {
+  if (!ABOUT) return;
+  const formats = ABOUT.formats || {};
+  const model = ABOUT.model || {};
+  const license = ABOUT.license || {};
+  const rows = [
+    [t("about.version"), `<span class="mono">v${esc(ABOUT.version)}</span>`],
+    [t("about.developer"), esc(ABOUT.developer)],
+    [t("about.model"), `${esc(model.name || "")}<span class="notes"> · ${esc(model.variant || "")}</span>`],
+    [t("about.harness"), esc(model.harness || "")],
+    [t("about.stack"), `${esc(t("about.stackValue"))} · Python ${esc(ABOUT.python || "")}`],
+    [t("about.license"), esc(license.name || "")],
+    [t("about.repo"), `<a href="${esc(ABOUT.repo)}" target="_blank" rel="noopener">${esc(ABOUT.repo)}</a>`],
+    [t("about.formats"), esc(t("about.formatsValue", {
+      qmc: (formats.qmc || []).length,
+      ncm: (formats.ncm || []).length,
+      kugou: (formats.kugou || []).length,
+    }))],
+  ];
+  document.getElementById("aboutTable").innerHTML = rows
+    .map(([label, value]) => `<tr><th>${esc(label)}</th><td>${value}</td></tr>`).join("");
+  document.getElementById("licenseLink").href = license.url || ABOUT.repo;
+  document.getElementById("ackList").innerHTML = (ABOUT.acknowledgements || [])
+    .map(a => `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a>`)
+    .join("");
+}
+
+async function copyRepo() {
+  const url = (ABOUT && ABOUT.repo) || "https://github.com/xiaomu4326/MusicDownload";
+  try {
+    await navigator.clipboard.writeText(url);
+    toast(t("about.copied"));
+  } catch (e) {
+    toast(url);
+  }
+}
+
+document.getElementById("licenseBox").addEventListener("toggle", async (event) => {
+  if (!event.target.open) return;
+  const pre = document.getElementById("licenseText");
+  if (pre.dataset.loaded) return;
+  pre.textContent = t("toast.loading");
+  const data = await api("/api/license");
+  pre.textContent = data.error ? data.error : (data.text || "");
+  pre.dataset.loaded = "1";
+});
 
 boot();
 </script>

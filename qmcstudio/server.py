@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import json
+import mimetypes
 import os
 import secrets
 import subprocess
@@ -67,6 +68,31 @@ t_srv = msg
 
 
 WEB_DIR = Path(__file__).with_name("web")
+ASSET_DIR = WEB_DIR / "assets"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+#: 关于页展示的项目信息（改仓库地址等只需要改这里）
+PROJECT_INFO = {
+    "name": "QMC Studio",
+    "package": "qmcstudio",
+    "repo": "https://github.com/xiaomu4326/MusicDownload",
+    "developer": "近江汐莉",
+    "model": {"name": "DeepSeek", "variant": "deepseek-flash",
+              "harness": "DeepSeek Harness"},
+    "license": {"name": "MIT + Additional Terms (non-commercial)",
+                "spdx": "LicenseRef-MIT-NonCommercial",
+                "url": "https://github.com/xiaomu4326/MusicDownload/blob/main/LICENSE"},
+    "acknowledgements": [
+        ("luyikk/qqmusic_decrypt", "https://github.com/luyikk/qqmusic_decrypt"),
+        ("jitwxs/163MusicLyrics", "https://github.com/jitwxs/163MusicLyrics"),
+        ("mzj3920/qqmusic-decrypt", "https://github.com/mzj3920/qqmusic-decrypt"),
+        ("HowenXu/qmc-decrypt", "https://github.com/HowenXu/qmc-decrypt"),
+        ("HRuiCcc/music-geshizhuanhuan", "https://github.com/HRuiCcc/music-geshizhuanhuan"),
+        ("0x77fe/AudioDecrypt", "https://github.com/0x77fe/AudioDecrypt"),
+        ("onavcn/kugou-audio-unlock", "https://github.com/onavcn/kugou-audio-unlock"),
+        ("yllhwa/decrypt-mflac-frida", "https://github.com/yllhwa/decrypt-mflac-frida"),
+    ],
+}
 MAX_BODY = 4 * 1024 * 1024
 
 
@@ -444,6 +470,42 @@ def api_lyrics_save(payload: dict) -> dict:
     return result
 
 
+def api_about() -> dict:
+    """关于页需要的全部信息（版本、仓库、开发者、模型、许可、致谢）。"""
+    return {
+        "version": __version__,
+        "name": PROJECT_INFO["name"],
+        "package": PROJECT_INFO["package"],
+        "repo": PROJECT_INFO["repo"],
+        "developer": PROJECT_INFO["developer"],
+        "model": PROJECT_INFO["model"],
+        "license": PROJECT_INFO["license"],
+        "stack": "python-stdlib",
+        "formats": {
+            "qmc": sorted(QMC_EXTENSIONS),
+            "ncm": ["ncm"],
+            "kugou": sorted(KUGOU_EXTENSIONS),
+        },
+        "acknowledgements": [{"name": name, "url": url}
+                             for name, url in PROJECT_INFO["acknowledgements"]],
+        "languages": i18n.LANGUAGES,
+        "python": sys.version.split()[0],
+    }
+
+
+def api_license() -> dict:
+    """返回 LICENSE 全文（关于页里展开显示）。"""
+    for candidate in (PROJECT_ROOT / "LICENSE", PROJECT_ROOT / "LICENSE.md"):
+        if candidate.is_file():
+            try:
+                text = candidate.read_text(encoding="utf-8")
+            except OSError as exc:
+                return {"error": msg("srv.readFailed", err=exc)}
+            return {"text": text, "path": candidate.name,
+                    "lines": len(text.splitlines())}
+    return {"error": msg("srv.fileMissing")}
+
+
 def api_i18n(query: dict) -> dict:
     """返回某种语言的全部界面文案（前端一次性取走）。"""
     requested = i18n.normalize((query.get("lang") or [i18n.DEFAULT_LANGUAGE])[0])
@@ -670,8 +732,18 @@ class Handler(BaseHTTPRequestHandler):
                 if not job:
                     return self._json({"error": t_srv("srv.jobMissing")}, 404)
                 return self._json(job.snapshot())
-            if route == "/favicon.ico":
-                return self._send(204, b"", "image/x-icon")
+            if route.startswith("/assets/"):
+                return self._serve_asset(route[len("/assets/"):])
+            if route in ("/favicon.ico", "/favicon.png"):
+                return self._serve_asset("favicon.png")
+            if route == "/api/about":
+                if not self._auth():
+                    return None
+                return self._json(api_about())
+            if route == "/api/license":
+                if not self._auth():
+                    return None
+                return self._json(api_license())
             return self._json({"error": t_srv("srv.notFound")}, 404)
         except Exception as exc:  # noqa: BLE001
             traceback.print_exc()
@@ -726,6 +798,22 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001
             traceback.print_exc()
             return self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
+
+    def _serve_asset(self, relative: str) -> None:
+        """只服务 ``web/assets`` 下的文件，绕路/隐藏文件一律 404。"""
+        name = urllib.parse.unquote(relative or "")
+        if not name or name.startswith(".") or any(sep in name for sep in ("/", "\\", "..")):
+            return self._json({"error": t_srv("srv.notFound")}, 404)
+        path = (ASSET_DIR / name).resolve()
+        try:
+            path.relative_to(ASSET_DIR.resolve())
+        except ValueError:
+            return self._json({"error": t_srv("srv.notFound")}, 404)
+        if not path.is_file():
+            return self._json({"error": t_srv("srv.notFound")}, 404)
+        content_type = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+        self._send(200, path.read_bytes(), content_type,
+                   {"Cache-Control": "public, max-age=3600"})
 
     def _serve_index(self) -> None:
         page = WEB_DIR / "index.html"

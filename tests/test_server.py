@@ -231,6 +231,41 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(data.get("embedded"), data)
         self.assertIn("甲", read_tags(audio).lyrics)
 
+    def test_about(self):
+        code, data = self.post("/api/about", {}) if False else self.get("/api/about")
+        self.assertEqual(code, 200)
+        payload = json.loads(data.decode())
+        self.assertEqual(payload["name"], "QMC Studio")
+        self.assertIn("version", payload)
+        self.assertEqual(payload["developer"], "近江汐莉")
+        self.assertIn("DeepSeek", payload["model"]["name"])
+        self.assertIn("github.com", payload["repo"])
+        self.assertTrue(payload["acknowledgements"])
+        self.assertEqual(len(payload["formats"]["kugou"]), 4)
+
+    def test_license_text(self):
+        code, data = self.get("/api/license")
+        self.assertEqual(code, 200)
+        payload = json.loads(data.decode())
+        self.assertTrue(payload["text"].startswith("MIT License"))
+        self.assertIn("Additional Terms", payload["text"])
+        self.assertIn("近江汐莉", payload["text"])
+        self.assertNotIn("Oumi", payload["text"])
+
+    def test_static_assets(self):
+        for path, expected in (("/assets/logo.jpg", "image/jpeg"),
+                               ("/assets/favicon.png", "image/png"),
+                               ("/favicon.ico", "image/png")):
+            code, body = self.get(path)
+            self.assertEqual(code, 200, path)
+            self.assertGreater(len(body), 1000, path)
+
+    def test_asset_traversal_blocked(self):
+        for path in ("/assets/../index.html", "/assets/..%2findex.html",
+                     "/assets/.hidden", "/assets/nope.jpg"):
+            code, _ = self.get(path)
+            self.assertEqual(code, 404, path)
+
     def test_preview(self):
         code, data = self.post("/api/preview", {"path": str(self.src / "netease.ncm")})
         self.assertEqual(code, 200)
