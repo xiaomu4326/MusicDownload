@@ -62,11 +62,11 @@
 
 不支持：酷我 KWM（`.kwm`）—— 会明确提示"暂不支持"，而不是输出一个坏文件。
 
-![格式转换](docs/screenshot-convert.png)
+![格式转换](docs/ui-convert.png)
 
-![歌词](docs/screenshot-lyrics.png)
+![歌词](docs/ui-lyrics.png)
 
-![关于](docs/screenshot-about.png)
+![关于](docs/ui-about.png)
 
 ---
 

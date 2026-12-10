@@ -66,11 +66,11 @@ download folder ──┐
 
 Not supported: Kuwo KWM (`.kwm`) — the tool says "not supported yet" instead of writing a broken file.
 
-![Convert tab](docs/screenshot-convert.png)
+![Convert tab](docs/ui-convert.png)
 
-![Lyrics tab](docs/screenshot-lyrics.png)
+![Lyrics tab](docs/ui-lyrics.png)
 
-![About tab](docs/screenshot-about.png)
+![About tab](docs/ui-about.png)
 
 ---
 

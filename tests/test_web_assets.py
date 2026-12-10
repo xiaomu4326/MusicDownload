@@ -97,6 +97,17 @@ class TestWebAssets(unittest.TestCase):
         self.assertIn("assets/logo.png", html)
         self.assertIn("assets/favicon.png", html)
 
+    def test_readme_images_exist(self):
+        """两份 README 里引用的本地图片必须真的存在（改名时最容易漏）。"""
+        root = HTML_PATH.parents[2]   # web → qmcstudio → 仓库根目录
+        for name in ("README.md", "README.en.md"):
+            text = (root / name).read_text(encoding="utf-8")
+            for img in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text):
+                if img.startswith(("http://", "https://")):
+                    continue
+                self.assertTrue((root / img).is_file(),
+                                f"{name} 引用的图片不存在：{img}")
+
     def test_no_leftover_debug_text(self):
         html = read_html()
         for noise in ("TODO", "FIXME", "console.log", "debugger"):
