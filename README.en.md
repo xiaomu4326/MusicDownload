@@ -11,7 +11,7 @@
 
 **⚠️ This project is for study, research and technical exchange only. Commercial use is prohibited.**
 Only process files you obtained lawfully and have the right to use; copyright in the resulting audio
-and lyrics belongs to the original rights holders. See [Section 11 Disclaimer](#11-disclaimer) for
+and lyrics belongs to the original rights holders. See [Section 12 Disclaimer](#12-disclaimer) for
 the full terms. License: [MIT + additional non-commercial terms](LICENSE).
 
 Zero third-party dependencies (Python standard library only), with both a CLI and a local web UI.
@@ -29,8 +29,8 @@ by a human.**
 | Model | **DeepSeek** (running in the DeepSeek Harness desktop app; the model name recorded in this machine's runtime logs is `deepseek-flash`) |
 | Generated | 2026-12-08, during a single continuous conversation |
 | Process | The operator stated requirements ("convert downloaded songs into playable formats + search lyrics", "refer to these two repos", "this exe seems to support Kugou, learn from it") → the model read public implementations, wrote code and tests, ran verification → the operator reviewed and decided to publish |
-| Algorithm sources | All from the **public repositories and public specifications** listed in [Section 10](#10-referenced-repositories); no closed-source binary was reverse engineered and no code was copied from those tools |
-| Code status | 280 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
+| Algorithm sources | All from the **public repositories and public specifications** listed in [Section 11](#11-referenced-repositories); no closed-source binary was reverse engineered and no code was copied from those tools |
+| Code status | 291 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
 | License | [MIT + additional non-commercial terms](LICENSE) |
 
 In other words: **judge the code by the test suite and by your own ears**, not by how complete it looks.
@@ -198,83 +198,110 @@ source has, see [Appendix A](#appendix-a-what-to-do-when-no-lyrics-are-found).
 Everything needed — AES, TEA, RC4, MD5 — is implemented here (`aes.py` / `tea.py` / `cipher.py`).
 The payoff: copy the folder onto any machine with Python 3.9+ and it runs, no pip, no compiler.
 Correctness is backed by official test vectors plus randomized differential testing against mature
-implementations (Section 8).
+implementations (Section 9).
 
 ---
 
-## 3. Quick start
+## 3. Download and install
 
-### Just click through it
+Short version: **Python 3.9 or newer is the only thing you must install**. Decryption, tag writing and
+the web UI are all standard library — no numpy, no ffmpeg bindings, no `pip install -r requirements.txt`.
 
-Double-click `启动.bat` (or run `python run.py`) and the local UI opens in your browser:
+### 3.1 Requirements
 
-* **Convert**: type a folder → ① Scan files → ② Start converting; per-file results and a log pane
-  update live.
-* **Lyrics**: search a title → preview the LRC → save; or use "batch match" on a whole folder.
+| Item | Required? | Notes |
+|---|---|---|
+| **Python 3.9+** | **Yes** | The only hard dependency. On Windows, tick `Add python.exe to PATH` in the official installer |
+| OS | — | Windows / macOS / Linux all work; `启动.bat` and `--frida` only apply to Windows |
+| Disk | — | Size the output folder to the source files; peak usage during one track is about 2× that track (temp file first, then an atomic rename) |
+| Network | Optional | Only for lyric search. Decryption, conversion and tagging are fully offline |
+| **ffmpeg** | Optional | Enables `--verify` (prove the output decodes) and `--transcode` (mp3 / flac / m4a / wav) |
+| **frida** | Optional | Windows only: when a file carries no EKey and no local key database has it, borrow the running QQ Music client to decrypt |
 
-The server only listens on `127.0.0.1` and generates a random token on every start, so other web
-pages cannot drive it.
+### 3.2 Get the code
 
-**Language** is switched from the dropdown in the top-right corner (简体中文 / English / 日本語) and
-remembered in the browser. To change the default, run `python -m qmcstudio serve --lang ja` or set
-`QMCSTUDIO_LANG=en`. API error messages follow the request language (`X-QMC-Lang` header or
-`?lang=`). Command-line output is still Chinese — `--help` and the run log are not translated;
-the UI is the multilingual part.
+**Option A: download the ZIP (no git needed)**
 
-### Want the `qmcstudio` command (optional)
+1. Open <https://github.com/xiaomu4326/MusicDownload>
+2. Green **Code** button, top right → **Download ZIP**
+3. Extract it to a folder whose **path has no non-ASCII characters and no spaces**, e.g. `D:\Tools\MusicDownload`
+   — terminals and batch files disagree about non-ASCII paths; a plain ASCII path avoids the whole question
+4. Check the layout: `run.py`, `启动.bat` and `qmcstudio\` must sit side by side
+
+```
+MusicDownload\
+├── 启动.bat            double-click this on Windows
+├── run.py              cross-platform entry point (python run.py)
+├── qmcstudio\          all the source
+├── tests\              unit tests
+├── docs\               screenshots
+├── pyproject.toml
+├── LICENSE
+├── README.md           Chinese
+└── README.en.md        this file
+```
+
+**Option B: git clone (if you want to follow updates)**
+
+```powershell
+git clone https://github.com/xiaomu4326/MusicDownload.git
+cd MusicDownload
+```
+
+Update later with `git pull`. The repository ships no prebuilt exe; what you run is always the Python source.
+
+### 3.3 Make sure Python works
+
+```powershell
+python --version
+```
+
+`Python 3.9.x` or newer is fine. Common deviations:
+
+| Symptom | Cause and fix |
+|---|---|
+| `'python' is not recognized…` | Not installed, or PATH was skipped. Reinstall from <https://www.python.org/downloads/> with `Add python.exe to PATH` ticked, then **open a new terminal** |
+| Typing `python` opens the Microsoft Store | That is the Windows app-execution alias. Use `py -3 --version` and replace every `python` below with `py -3` |
+| Version below 3.9 | Install a newer one; with several installed, pin one as `py -3.12 --version` |
+| macOS / Linux only has `python3` | Replace every `python` below with `python3` |
+
+### 3.4 Optional components
+
+**ffmpeg** — only needed if you want "prove the converted file really plays" or "convert everything to mp3":
+
+```powershell
+winget install --id Gyan.FFmpeg -e
+# or: scoop install ffmpeg
+```
+
+Open a new terminal afterwards; `ffmpeg -version` printing anything means it worked. Without it,
+decryption still works — the tool simply tells you ffmpeg is missing when you ask for verification or transcoding.
+
+**frida** — Windows only, and only for the rare "this file has no EKey" case:
+
+```powershell
+python -m pip install frida
+```
+
+### 3.5 Optional: install the `qmcstudio` command
 
 ```powershell
 python -m pip install -e .
-qmcstudio doctor
+qmcstudio --version
 ```
 
-Installing is optional; without it, use `python -m qmcstudio ...` for every command.
+After that you can type `qmcstudio convert ...` directly. It is entirely optional: without it,
+swap `qmcstudio` for `python -m qmcstudio` everywhere, and every example in this document is equivalent.
 
-### Command line
-
-```powershell
-# environment check (ffmpeg / frida / key databases, and whether both lyric sources respond)
-python -m qmcstudio doctor
-
-# scan only: show how each file is classified, touch nothing
-python -m qmcstudio scan "C:\Users\you\Music\VipSongsDownload"
-
-# convert into a folder and verify the output decodes
-python -m qmcstudio convert "C:\Users\you\Music\VipSongsDownload" -o D:\Music\out --verify
-
-# convert and fetch bilingual lyrics; auto-number duplicates
-python -m qmcstudio convert .\download -o .\out --lrc --lrc-translate
-
-# transcode to mp3 (for car players that cannot handle ogg)
-python -m qmcstudio convert .\download -o .\out --transcode mp3
-
-# Kugou: .kgm/.kgma/.vpr need no key at all; .kgg needs the client key database
-python -m qmcstudio convert .\kugou -o .\out
-python -m qmcstudio convert .\kugou -o .\out --kgg-keys D:\kgg.key
-
-# fetch lyrics for existing audio only
-python -m qmcstudio lyrics apply D:\Music\out --translate
-
-# search lyrics, print one song's lyrics, or save them
-python -m qmcstudio lyrics search "Yoru ni Kakeru"
-python -m qmcstudio lyrics show --id 003WFMXk4O5ywc --source qq
-python -m qmcstudio lyrics fetch --id 003WFMXk4O5ywc --source qq -o yoru.lrc
-
-# tracks the platforms simply do not have lyrics for: add your own
-python -m qmcstudio lyrics wrap notes.txt -o song.lrc --interval 2.5
-python -m qmcstudio lyrics shift song.lrc --by -0.4
-python -m qmcstudio lyrics attach song.flac song.lrc --embed
-```
-
-### Self-check (recommended first run)
+### 3.6 Run the self-check first
 
 ```powershell
 python -m qmcstudio selftest
 ```
 
-It builds 10 fixtures on the spot (real FLAC/MP3/OGG encrypted into each vendor's container),
-decrypts them back for a **byte-for-byte comparison**, then lets ffmpeg fully decode them to prove
-they play. 10/10 means this machine is good to go:
+It builds 10 fixtures on the spot (real FLAC/MP3/OGG encrypted into each vendor's container), decrypts
+them back for a **byte-for-byte comparison**, then lets ffmpeg fully decode them to prove they play.
+10/10 means the whole chain works on this machine:
 
 ```
 [✓] plain_v1.tkm         → mp3   bytes match; mp3 / mp3 / 0.5s
@@ -289,9 +316,256 @@ they play. 10/10 means this machine is good to go:
 [✓] garbage.qmc3         → failed as expected: DecryptError
 ```
 
+No ffmpeg? It still runs: the fixtures themselves become WAV (the format column shows `wav`), the
+byte comparison still holds, you just lose the "real flac/ogg encoding" layer of evidence.
+
 ---
 
-## 4. Where the keys come from
+## 4. Usage
+
+Two entry points: point-and-click (4.1–4.2) or scriptable command line (4.3–4.5).
+
+### 4.1 GUI: converting (three steps)
+
+For a picture of the UI, see [the screenshot in Section 1](#1-what-it-solves); the steps below walk through it.
+
+**Step 0 · Start the server**
+
+| Your situation | How to start |
+|---|---|
+| Windows, want to double-click | Double-click `启动.bat` |
+| Windows, want a standalone window | `python run.py` (opens in an Edge/Chrome app window, looks like a native app) |
+| Any platform | `python -m qmcstudio serve` |
+| Port taken, or no browser auto-open | `python -m qmcstudio serve --port 9000 --no-open` |
+
+The terminal prints:
+
+```
+QMC Studio 1.1.0
+  界面地址 : http://127.0.0.1:8765/
+  访问令牌 : 8f3a1c2d…（已内联在页面里，正常打开即可）
+  按 Ctrl+C 停止
+```
+
+* If no browser appeared, open `http://127.0.0.1:8765/` yourself.
+* **That terminal window *is* the server.** Closing it stops the service. Change the port with `--port`
+  at startup; `启动.bat` forwards its arguments, so `启动.bat --port 9000` works too.
+* It binds `127.0.0.1` only and mints a fresh random token on every start, so other web pages cannot drive it.
+
+**Step 1 · Fill in the source folder, click "① Scan files"**
+
+| Field | What to put there |
+|---|---|
+| Source folder or file | Your QQ Music download folder, by default `C:\Users\<you>\Music\VipSongsDownload`; the NetEase or Kugou download folders work the same way. Separate several paths with `;` |
+| Output folder | Empty = write next to the source files. **Point it at a separate empty folder** so decrypted files do not mix with the encrypted ones |
+
+The UI lists the folders it found by itself (`Music\VipSongsDownload`, `Music`, `Downloads`, `Desktop` —
+whichever exist); one click fills the field. Scanning is **read-only** and touches nothing. When it
+finishes you get the four columns (file / status / result / output) and `② Start converting` becomes clickable.
+
+**Step 2 · Tick what you need, click "② Start converting"**
+
+The options that matter:
+
+| Checkbox | Default | When to change it |
+|---|---|---|
+| Include subfolders | on | Turn off to process only the top level |
+| Write metadata | on | Keep it on if you want artist/album/cover visible in players |
+| Verify playable | **off** | Turn on for the first batch (needs ffmpeg); turn off later for speed |
+| Try every key | on | Turn off with a huge key database, to match strictly by name/MID |
+| Keep original name | off | Turn on to skip retitling from tags |
+| Delete source | **off** | Only after you have backed the originals up |
+| Borrow the client | **off** | Windows + frida installed + QQ Music logged in |
+
+`Advanced options` holds the rename template, conflict policy, transcode format, manual EKey and key-database
+paths (see 4.6). While converting, rows change colour and the log pane prints every step; **Cancel** stops
+the run at any time — finished files stay, the in-flight one drops its temp file and leaves no half-written output.
+
+**Reading the result**
+
+| Status | Meaning | What next |
+|---|---|---|
+| done | Decrypted; with verification on, ffmpeg also decoded it | Click **Show** in the output column to jump to Explorer |
+| skipped | Either it was already a playable format (`plain`), or the target exists and the policy is "skip existing" | Switch the conflict policy to "overwrite" if you want it replaced |
+| failed | No key found / broken container / unknown format | Read the raw error in the result column; `NeedKeyError` → Section 5 |
+| cancelled | You cancelled | Just rerun; the conflict policy keeps numbering |
+
+### 4.2 GUI: lyrics
+
+Switch to the **Lyrics** tab. Two ways to use it.
+
+**One song at a time**
+
+1. Type `title artist` (e.g. `Yoru ni Kakeru YOASOBI`), pick the source (QQ Music / NetEase), press Enter.
+2. Click a hit → the preview pane shows the LRC and how many lines carry timestamps.
+3. Tick **Merge translation** for bilingual lines, or **Also write into tags** to embed the lyric data.
+4. Leave **Save to** empty for `<audio name>.lrc`, or pick the audio file and the path is derived for you.
+5. Click **Save lyrics**. For car units and old software the encoding can be UTF-8 / UTF-8 with BOM / GBK.
+
+Shortcut: select an audio file on the Convert tab first, then hit **Search using the selected audio file** —
+it takes `artist - title` from the filename so you do not have to type it.
+
+**A whole folder**
+
+In the **Batch match** card: pick the audio folder → tick **Include subfolders** → optionally
+**Merge translation** / **Write into tags** → **Start matching**. It searches, matches and writes
+one `.lrc` per track and lists the outcome for each. Existing `.lrc` files are left alone unless you
+tick **Overwrite an existing .lrc**.
+
+**Songs with no lyrics anywhere**
+
+For obscure tracks, doujin discs and instrumentals, paste or type the lyrics into the text area, use
+**Space lines at this interval** (default 2 s) for a rough pass, then nudge with `−0.5s / +0.5s` after
+listening. You can also import a local `.lrc` / `.txt`. The full command-line workflow is in
+[Appendix A](#appendix-a-what-to-do-when-no-lyrics-are-found).
+
+### 4.3 CLI: converting
+
+Two steps — look first, then move.
+
+```powershell
+# 1) scan only: show how each file is classified, change nothing
+python -m qmcstudio scan "C:\Users\you\Music\VipSongsDownload"
+
+# 2) convert into a folder and verify the output decodes
+python -m qmcstudio convert "C:\Users\you\Music\VipSongsDownload" -o D:\Music\out --verify
+```
+
+The `convert` flags you will actually use:
+
+| Flag | What it does | Default |
+|---|---|---|
+| `-o, --out` | Output folder | next to the source file |
+| `--no-recursive` | Do not descend into subfolders | recursive |
+| `--template` | Rename template, see 4.6 | `{artist} - {title}` |
+| `--keep-name` | Keep the original name, only change the extension | off |
+| `--conflict` | `suffix` / `skip` / `overwrite` | `suffix` |
+| `--no-tags` | Do not write metadata | writes it |
+| `--verify` | ffprobe/ffmpeg check that the output plays (needs ffmpeg) | off |
+| `--transcode FMT` | Transcode to `mp3` / `flac` / `m4a` / `wav` (needs ffmpeg) | no transcoding |
+| `-k, --ekey` | Supply an EKey by hand | — |
+| `-K, --keydb` | QQ Music key database or a plain EKey list | auto-detected |
+| `--no-try-all` | Do not try every key in the database | it does try |
+| `--frida` | Borrow the running QQ Music client when no key is found (Windows) | off |
+| `--kgg-keys` | Kugou `.kgg` key database | — |
+| `--delete-source` | Delete the encrypted source after a successful conversion | **off** |
+| `-q / -v` | Hide the progress bar / print verbose logs | — |
+
+Common combinations:
+
+```powershell
+# convert and fetch bilingual lyrics; auto-number duplicates
+python -m qmcstudio convert .\download -o .\out --lrc --lrc-translate
+
+# also embed the lyrics into the audio tags
+python -m qmcstudio convert .\download -o .\out --lrc --embed-lyric
+
+# transcode to mp3 (car players that cannot handle ogg/flac)
+python -m qmcstudio convert .\download -o .\out --transcode mp3
+
+# keep the original file names, do not retitle from tags
+python -m qmcstudio convert .\download -o .\out --keep-name
+
+# quiet batch run (for scripts): no progress bar, final summary only
+python -m qmcstudio convert .\download -o .\out -q
+```
+
+### 4.4 CLI: Kugou
+
+```powershell
+# .kgm / .kgma / .vpr need no key at all
+python -m qmcstudio convert .\kugou -o .\out
+
+# .kgg needs the client key database (plaintext kgg.key with a ShareFileItems table)
+python -m qmcstudio convert .\kugou -o .\out --kgg-keys D:\kgg.key
+
+# see what a QQ Music key database holds (`keys` only knows the QQ table layouts)
+python -m qmcstudio keys --limit 20
+```
+
+The `.kgg` database is a different animal: a plaintext SQLite file with
+`ShareFileItems(EncryptionKeyId, EncryptionKey)`, readable in any SQLite tool
+(DB Browser, the `sqlite3` CLI).
+
+If all you have is `KGMusicV3.db` in the client's encrypted state, export it to plaintext first —
+this tool does not ship an implementation that "seems to run but produces untrustworthy output"
+(reasoning in Section 5).
+
+### 4.5 CLI: lyrics
+
+```powershell
+# add lyrics to audio you already converted
+python -m qmcstudio lyrics apply D:\Music\out --translate
+
+# search (QQ Music by default; -s netease switches source, -n changes the count)
+python -m qmcstudio lyrics search "Yoru ni Kakeru" -n 10
+
+# print one song's lyrics / save them to a file
+python -m qmcstudio lyrics show --id 003WFMXk4O5ywc --source qq
+python -m qmcstudio lyrics fetch --id 003WFMXk4O5ywc --source qq -o yoru.lrc
+
+# tracks the platforms simply do not have: space plain text → nudge → attach
+python -m qmcstudio lyrics wrap notes.txt -o song.lrc --interval 2.5
+python -m qmcstudio lyrics shift song.lrc --by -0.4
+python -m qmcstudio lyrics attach song.flac song.lrc --embed
+```
+
+### 4.6 Output names and conflicts
+
+The output name comes from the audio tags via `--template`, using these fields:
+
+```
+{title} {artist} {album} {year} {track} {disc} {genre} {source} {index}
+```
+
+For example `{track}. {artist} - {title}` → `03. YOASOBI - Yoru ni Kakeru.flac`.
+A field with no value becomes an empty string rather than an error; if the whole name ends up empty,
+the original filename is used instead.
+
+The template only decides the **file name** — it cannot create subfolders with `/` or `\`. Those two are
+replaced with `_` like every other illegal character (`\ / : * ? " < > |`, matching Explorer's behaviour).
+Names longer than 140 characters are truncated, and reserved device names (`CON`, `NUL`, …) get a leading underscore.
+
+On a conflict, `--conflict` decides: `suffix` (default — appends ` (2)`, ` (3)`, …), `skip`, or `overwrite`.
+
+### 4.7 The whole run, start to finish
+
+```powershell
+cd D:\Tools\MusicDownload
+
+# 1. environment check: Python / ffmpeg / frida / key databases / whether both lyric sources answer
+python -m qmcstudio doctor
+
+# 2. end-to-end self-check; continue once you see 10/10
+python -m qmcstudio selftest
+
+# 3. scan first and confirm the classification: qmc / ncm / kgm / vpr / kgg
+python -m qmcstudio scan "C:\Users\you\Music\VipSongsDownload"
+
+# 4. convert + verify + fetch bilingual lyrics
+python -m qmcstudio convert "C:\Users\you\Music\VipSongsDownload" -o D:\Music\out --verify --lrc --lrc-translate
+
+# 5. spot-check a couple of files
+ffprobe -hide_banner "D:\Music\out\YOASOBI - Yoru ni Kakeru.flac"
+```
+
+Once the output looks right you can decide what to do with the encrypted sources yourself —
+this tool leaves them untouched unless you pass `--delete-source` explicitly.
+
+### 4.8 When it gets stuck
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Address already in use` | A previous `serve` never exited | `python -m qmcstudio serve --port 9000`, or kill the old process first |
+| UI opens but every button is greyed out | Nothing scanned, or the folder has no convertible files | Click **① Scan files**; make sure the folder really holds `.mflac`/`.ncm`/`.kgm` etc. |
+| `NeedKeyError` | The file's tail carries metadata but no EKey | Point `-K` at a key database, or add `--frida` on Windows — see Section 5 |
+| It complains about ffmpeg | Verification or transcoding was requested but ffmpeg is not on PATH | Install it per 3.4, or untick the option |
+| Converts fine but the player shows mojibake | Tag encoding | Use a player with proper UTF-8 ID3 support, or convert again with `--no-tags` |
+| No lyrics found | The platform simply has no licensed lyric text | See [Appendix A](#appendix-a-what-to-do-when-no-lyrics-are-found) and add your own |
+
+---
+
+## 5. Where the keys come from
 
 QMC v2 needs a "master key", derived from an EKey. The tool looks for one in this order:
 
@@ -319,7 +593,7 @@ untrustworthy" implementation.
 
 ---
 
-## 5. Web API
+## 6. Web API
 
 `python -m qmcstudio serve [--port 8765] [--host 127.0.0.1] [--app-window]`
 
@@ -347,7 +621,7 @@ by default.
 
 ---
 
-## 6. Project layout
+## 7. Project layout
 
 ```
 qmcstudio/
@@ -376,7 +650,7 @@ tests/           unit tests (including differential checks against reference imp
 
 ---
 
-## 7. Performance
+## 8. Performance
 
 Measured on the development machine with 20–40 MB files, pure Python, no C extensions:
 
@@ -393,10 +667,10 @@ The rule is "if C can do it, keep it out of a Python loop": XOR via big integers
 
 ---
 
-## 8. Tests
+## 9. Tests
 
 ```powershell
-# all offline tests (280)
+# all offline tests (291; the 3 live-network cases skip by default)
 python -m unittest discover -s tests -v
 
 # tests that hit the real lyric endpoints (optional)
@@ -420,10 +694,12 @@ What is covered:
 * **UI** — every element/endpoint referenced by the JS exists; paths never go into inline `onclick`.
 * **i18n** — every string exists in all three languages with matching placeholders, and every key
   referenced by the HTML/JS really exists (otherwise a raw key would show up on screen).
+* **Command line** — `scan` survives a file whose extension looks like Kugou while the bytes say
+  otherwise: it reports the per-file parse failure instead of dying on the whole listing.
 
 ---
 
-## 9. Pitfalls (each one cost a debugging session)
+## 10. Pitfalls (each one cost a debugging session)
 
 * **The v1 offset is not a simple modulo**: when `offset > 0x7FFF`, take it modulo `0x7FFF` first and
   then modulo 128, so byte `0x8000` uses key index 1.
@@ -446,7 +722,7 @@ What is covered:
 
 ---
 
-## 10. Referenced repositories
+## 11. Referenced repositories
 
 Repositories actually visited, cloned or read while building this (links are the original URLs):
 
@@ -504,7 +780,7 @@ Notes that save you time:
 
 ---
 
-## 11. Disclaimer
+## 12. Disclaimer
 
 **This project (including its code, documentation and examples) is for study, research and technical
 exchange only. Commercial use is prohibited.**

@@ -9,7 +9,7 @@
 
 **⚠️ 本项目仅供学习、研究与技术交流使用，禁止用于任何商业目的。** 请只处理你自己合法获得、
 拥有合法使用权的文件；转换所得的音频与歌词版权归原权利人所有。完整条款见
-[第 11 节 免责声明](#11-免责声明)。许可证：[MIT 正文 + 非商业附加条款](LICENSE)。
+[第 12 节 免责声明](#12-免责声明)。许可证：[MIT 正文 + 非商业附加条款](LICENSE)。
 
 零第三方依赖（纯 Python 标准库），命令行 + 本地网页界面两套入口。
 `ffmpeg`、`frida` 都是可选增强：有就用，没有也能跑。
@@ -25,8 +25,8 @@
 | 生成模型 | **DeepSeek**（运行于 DeepSeek Harness 桌面端；本机运行记录里标注的模型名为 `deepseek-flash`） |
 | 生成时间 | 2026-12-08，一次连续对话 |
 | 生成方式 | 操作者提出需求（"转换已下载歌曲的格式 + 搜索歌词"、"参考这两个仓库"、"这个 exe 好像支持酷狗，学习一下"）→ 模型读公开实现、写代码、写测试、跑验证 → 操作者审核并决定发布 |
-| 算法来源 | 全部来自下方 [第 10 节](#10-参考过的仓库与出处) 列出的**公开仓库与公开规范**；没有反编译任何闭源程序，也没有使用这些工具的代码 |
-| 代码状态 | 280 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
+| 算法来源 | 全部来自下方 [第 11 节](#11-参考过的仓库与出处) 列出的**公开仓库与公开规范**；没有反编译任何闭源程序，也没有使用这些工具的代码 |
+| 代码状态 | 291 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
 | 许可证 | [MIT 正文 + 非商业附加条款](LICENSE)（版权人：近江汐莉） |
 
 也就是说：**代码可信度请以测试和你自己的试听为准**，不要因为"看起来完整"就假设它一定正确。
@@ -182,79 +182,109 @@ FLAC 重建元数据块（STREAMINFO 必须留在第一位，音频帧区逐字�
 
 AES、TEA、RC4、MD5 这些需要的东西都自己实现（`aes.py` / `tea.py` / `cipher.py`），
 好处是：拷到任何有 Python 3.9+ 的机器上就能跑，不用 pip、不用装编译环境。
-正确性靠官方测试向量 + 与成熟实现做随机差分来保证（见第 8 节）。
+正确性靠官方测试向量 + 与成熟实现做随机差分来保证（见第 9 节）。
 
 ---
 
-## 3. 快速开始
+## 3. 下载与安装
 
-### 只想点几下
+一句话：**只要有 Python 3.9 或更高版本，其它什么都不用装**。解密、写标签、网页界面全部是标准库实现，
+没有 numpy、没有 ffmpeg 绑定、没有 `pip install -r requirements.txt` 这一步。
 
-双击 `启动.bat`（或 `python run.py`），浏览器会打开本地界面：
+### 3.1 环境要求
 
-* **格式转换**：填目录 → ① 扫描文件 → ② 开始转换，表格里实时看每个文件的结果。
-* **歌词**：搜歌名 → 点结果预览 LRC → 保存；或者"批量匹配"扫一遍目录全部补上 `.lrc`。
+| 项目 | 是否必需 | 说明 |
+|---|---|---|
+| **Python 3.9+** | **必需** | 唯一硬依赖。Windows 装官方安装包时记得勾 `Add python.exe to PATH` |
+| 操作系统 | — | Windows / macOS / Linux 都能跑；`启动.bat` 与 `--frida` 只对 Windows 有意义 |
+| 磁盘空间 | — | 输出目录按源文件体积预留；单曲转换时峰值约为该曲的 2 倍（先写临时文件，成功后原子改名） |
+| 网络 | 可选 | 只有「搜歌词」会用到。解密、转换、写元数据全程离线 |
+| **ffmpeg** | 可选 | 提供 `--verify`（转完确认真能播）和 `--transcode`（转 mp3 / flac / m4a / wav） |
+| **frida** | 可选 | 仅 Windows：文件里没内嵌 EKey、本地密钥库也没有时，借正在运行的 QQ 音乐客户端解密 |
 
-界面只监听 `127.0.0.1`，并且每次启动生成随机 token，别的网页无法调用。
+### 3.2 获取代码
 
-**界面语言**在右上角的下拉框里切换（简体中文 / English / 日本語），选择会记在浏览器里；
-想换默认语言就用 `python -m qmcstudio serve --lang ja`，或者设环境变量
-`QMCSTUDIO_LANG=en`。接口的错误提示也会跟着请求的语言走（`X-QMC-Lang` 头或 `?lang=`）。
-命令行的输出目前仍是中文——`--help` 与运行日志都没做翻译，界面才是多语言的部分。
+**方式 A：下载 ZIP（不需要 git）**
 
-### 想用 `qmcstudio` 命令（可选）
+1. 打开仓库页 <https://github.com/xiaomu4326/MusicDownload>
+2. 右上角绿色 **Code** 按钮 → **Download ZIP**
+3. 解压到一个**路径里不含中文和空格**的目录，例如 `D:\Tools\MusicDownload`
+   —— 终端和批处理对非 ASCII 路径的处理各家不一致，纯英文路径最省事
+4. 检查解压结果：`run.py`、`启动.bat`、`qmcstudio\` 必须在同一层
+
+```
+MusicDownload\
+├── 启动.bat            Windows 双击这个
+├── run.py              跨平台入口（python run.py）
+├── qmcstudio\          全部源码
+├── tests\              单元测试
+├── docs\               界面截图
+├── pyproject.toml
+├── LICENSE
+├── README.md           本文件
+└── README.en.md        英文版
+```
+
+**方式 B：git clone（想跟着更新）**
+
+```powershell
+git clone https://github.com/xiaomu4326/MusicDownload.git
+cd MusicDownload
+```
+
+以后同步代码：`git pull`。仓库不发打包好的 exe，随代码走的永远是 Python 源码。
+
+### 3.3 确认 Python 可用
+
+```powershell
+python --version
+```
+
+看到 `Python 3.9.x` 或更高就行。常见偏差和处理：
+
+| 现象 | 原因与处理 |
+|---|---|
+| `'python' 不是内部或外部命令` | 没装，或者装的时候没进 PATH。到 <https://www.python.org/downloads/> 重装并勾 `Add python.exe to PATH`，装完**重开终端** |
+| 敲 `python` 弹出 Microsoft Store | 那是 Windows 的「应用执行别名」。改用 `py -3 --version`，后文所有 `python` 换成 `py -3` |
+| 版本低于 3.9 | 装新版；机器上有多个版本时用 `py -3.12 --version` 这种写法指定 |
+| macOS / Linux 只有 `python3` | 把后文所有 `python` 换成 `python3` |
+
+### 3.4 安装可选组件
+
+**ffmpeg** —— 只有当你想「转换后确认真的能播」或「统一转成 mp3」时才需要：
+
+```powershell
+winget install --id Gyan.FFmpeg -e
+# 或者 scoop install ffmpeg
+```
+
+装完重开终端，`ffmpeg -version` 有输出就算成功。没装也能正常解密，
+只是勾了「校验可播放」或选了转码时，程序会直接告诉你缺 ffmpeg。
+
+**frida** —— 仅 Windows，且只在「文件里没有 EKey」这种少数情况下用得上：
+
+```powershell
+python -m pip install frida
+```
+
+### 3.5 把 `qmcstudio` 装成命令（可选）
 
 ```powershell
 python -m pip install -e .
-qmcstudio doctor
+qmcstudio --version
 ```
 
-不安装也能用，所有命令换成 `python -m qmcstudio ...` 即可。
+装了之后可以直接写 `qmcstudio convert ...`；不装也完全能用，
+把命令里的 `qmcstudio` 换成 `python -m qmcstudio` 即可，本文两种写法等价。
 
-### 命令行
-
-```powershell
-# 看环境（有没有 ffmpeg / frida / 密钥库，两个歌词源通不通）
-python -m qmcstudio doctor
-
-# 只扫描，看看文件被识别成什么（不动文件）
-python -m qmcstudio scan "C:\Users\你\Music\VipSongsDownload"
-
-# 转换到指定目录，并校验输出能播
-python -m qmcstudio convert "C:\Users\你\Music\VipSongsDownload" -o D:\Music\out --verify
-
-# 转换 + 顺便抓歌词（双语），重名自动加序号
-python -m qmcstudio convert .\下载 -o .\out --lrc --lrc-translate
-
-# 转成 mp3（给不支持 ogg 的车机/播放器）
-python -m qmcstudio convert .\下载 -o .\out --transcode mp3
-
-# 酷狗：.kgm/.kgma/.vpr 不需要任何密钥；.kgg 要客户端密钥库
-python -m qmcstudio convert .\酷狗下载 -o .\out
-python -m qmcstudio convert .\酷狗下载 -o .\out --kgg-keys D:\kgg.key
-
-# 只给已有音频补歌词
-python -m qmcstudio lyrics apply D:\Music\out --translate
-
-# 搜歌词、看某个 ID 的歌词、存成文件
-python -m qmcstudio lyrics search "夜に駆ける"
-python -m qmcstudio lyrics show --id 003WFMXk4O5ywc --source qq
-python -m qmcstudio lyrics fetch --id 003WFMXk4O5ywc --source qq -o 夜に駆ける.lrc
-
-# 平台上根本没有歌词的歌：自己补（纯文本打轴 → 挂到音频旁边）
-python -m qmcstudio lyrics wrap 冷门歌词.txt -o 歌名.lrc --interval 2.5
-python -m qmcstudio lyrics shift 歌名.lrc --by -0.4
-python -m qmcstudio lyrics attach 歌名.flac 歌名.lrc --embed
-```
-
-### 自检（推荐先跑一次）
+### 3.6 安装后先跑一次自检
 
 ```powershell
 python -m qmcstudio selftest
 ```
 
 它会现场造 10 个样本（用真实 FLAC/MP3/OGG 加密成各家格式），再解密回来**逐字节比对**，
-最后用 ffmpeg 完整解码确认可播。看到 10/10 就说明这台机器上一切正常：
+最后用 ffmpeg 完整解码确认可播。看到 10/10 就说明这台机器上整条链路正常：
 
 ```
 [✓] plain_v1.tkm         → mp3   字节一致；mp3 / mp3 / 0.5s
@@ -269,9 +299,253 @@ python -m qmcstudio selftest
 [✓] garbage.qmc3         → 按预期失败：DecryptError
 ```
 
+没装 ffmpeg 也能跑：这时样本本身就换成 WAV（行尾格式字段会显示 `wav`），
+逐字节比对照样成立，只是少了"真实 flac/ogg 编码"那一层验证。
+
 ---
 
-## 4. 密钥从哪来
+## 4. 使用步骤
+
+两种入口，想点鼠标走 4.1～4.2，想脚本化走 4.3～4.5。
+
+### 4.1 图形界面：转换（三步）
+
+界面长什么样见[第 1 节的那张截图](#1-它解决什么问题)；下面按顺序走一遍。
+
+**第 0 步 · 启动服务**
+
+| 你的场景 | 怎么起 |
+|---|---|
+| Windows，想双击 | 双击 `启动.bat` |
+| Windows，想要独立窗口 | `python run.py`（用 Edge/Chrome 的应用窗口打开，看起来像个原生程序） |
+| 任意平台 | `python -m qmcstudio serve` |
+| 端口被占用 / 不想自动开浏览器 | `python -m qmcstudio serve --port 9000 --no-open` |
+
+终端会打印：
+
+```
+QMC Studio 1.1.0
+  界面地址 : http://127.0.0.1:8765/
+  访问令牌 : 8f3a1c2d…（已内联在页面里，正常打开即可）
+  按 Ctrl+C 停止
+```
+
+* 浏览器没自动弹出来，就手动打开 `http://127.0.0.1:8765/`。
+* **这个终端窗口就是服务本体**，关掉窗口服务就停了；想换端口在启动时加 `--port`。
+  用 `启动.bat` 也可以带参数，比如 `启动.bat --port 9000`（参数会原样传给程序）。
+* 服务只监听 `127.0.0.1`，而且每次启动重新生成随机 token，别的网页调不动这些接口。
+
+**第 1 步 · 填源目录，点「① 扫描文件」**
+
+| 输入框 | 怎么填 |
+|---|---|
+| 源目录或文件 | QQ 音乐的下载目录，默认在 `C:\Users\<你的用户名>\Music\VipSongsDownload`；网易云、酷狗各自的下载目录同理。多个路径用 `;` 分隔 |
+| 输出目录 | 留空 = 转换结果写回原目录。**建议另指一个空目录**，免得解密后的文件和加密文件混在一起 |
+
+界面上方会列出它猜到的几个常见目录（`音乐\VipSongsDownload`、`音乐`、`下载`、`桌面`，存在哪个列哪个），
+点一下就能填上。扫描是**只读**的，不改动任何文件；扫完表格出现「文件 / 状态 / 结果 / 输出」四列，
+`② 开始转换` 按钮才会变亮。
+
+**第 2 步 · 按需勾选，点「② 开始转换」**
+
+常用勾选项：
+
+| 勾选项 | 默认 | 什么时候改 |
+|---|---|---|
+| 递归子目录 | 开 | 只想处理最外层时关掉 |
+| 写入元数据 | 开 | 想让播放器显示歌手/专辑/封面就保持开 |
+| 校验可播放 | **关** | 首次转换建议开（需 ffmpeg）；确认流程没问题后关掉能快不少 |
+| 逐个试解 | 开 | 密钥库里密钥很多时关掉，只按文件名/MID 精确匹配 |
+| 保留原文件名 | 关 | 不想让工具按标签重命名时开 |
+| 删除源文件 | **关** | 只有在备份好原文件之后才建议开 |
+| 借客户端解密 | **关** | 仅 Windows + 已装 frida + QQ 音乐客户端在登录状态 |
+
+`高级选项` 里还有重命名模板、重名处理、转码格式、手动 EKey、密钥库路径（详见 4.6）。
+
+转换过程中表格逐行变色、日志区实时打印每一步；随时可以点「取消」——
+已完成的文件保留，正在处理的文件会丢弃临时文件，不留半截坏文件。
+
+**结果怎么看**
+
+| 状态 | 含义 | 下一步 |
+|---|---|---|
+| 完成 | 解密成功；勾了校验时 ffmpeg 也确认能解码 | 点「输出」列的「定位」直接跳到资源管理器 |
+| 跳过 | 要么本来就是可播放格式（`plain`），要么目标文件已存在且策略是「跳过已存在」 | 想覆盖就改重名处理为「直接覆盖」 |
+| 失败 | 没找到密钥 / 容器损坏 / 不是已知格式 | 看「结果」列的原始报错；`NeedKeyError` 见第 5 节 |
+| 已取消 | 手动取消 | 直接重跑，重名策略会自动接着编号 |
+
+### 4.2 图形界面：配歌词
+
+切到「歌词」标签页，两种用法：
+
+**按单曲补**
+
+1. 在搜索框输入「歌名 歌手」（例如 `夜に駆ける YOASOBI`），选源（QQ 音乐 / 网易云音乐），回车。
+2. 结果列表里点一首 → 右侧预览区显示 LRC，并提示「共 N 行，其中 M 行带时间戳」。
+3. 想双语就勾「合并翻译（双语行）」；想连音频标签一起写就勾「同时写进音频标签」。
+4. 「保存到」留空 = 与关联音频同名的 `.lrc`；填了「关联音频」会自动算出路径。
+5. 点「保存歌词」。想给别的播放器（部分车载、老软件）用，编码可选 UTF-8 / UTF-8 带 BOM / GBK。
+
+小技巧：先在转换页选中某个音频文件，再切到歌词页点「用选中的音频文件搜索」，
+它会拿文件名里的「歌手 - 歌名」去搜，省得手打。
+
+**整目录批量补**
+
+「批量匹配」卡片：填音频目录 → 勾「递归子目录」→ 需要就勾「合并翻译」「写进音频标签」→
+点「开始匹配」。它逐首搜索、匹配、写入同名 `.lrc`，下方面板列出每一首的结果。
+默认不覆盖已有 `.lrc`，要让工具重写就勾「覆盖已有 .lrc」。
+
+**搜不到的歌**
+
+平台确实没有歌词的（冷门曲、同人碟、纯音乐），直接在下方的文本框里粘贴或手写歌词，
+用「按此间隔打轴」（默认 2 秒一行）先粗打时间戳，保存后用 `−0.5s / +0.5s` 微调；
+也可以导入本地 `.lrc` / `.txt`。命令行下的完整玩法见[附录 A](#附录-a搜不到歌词怎么办自己补歌词)。
+
+### 4.3 命令行：转换
+
+分两步，先看清楚再动手。
+
+```powershell
+# ① 只扫描：看每个文件被识别成什么，不改任何文件
+python -m qmcstudio scan "C:\Users\你\Music\VipSongsDownload"
+
+# ② 真正转换：输出到指定目录，并校验结果能播
+python -m qmcstudio convert "C:\Users\你\Music\VipSongsDownload" -o D:\Music\out --verify
+```
+
+`convert` 常用参数：
+
+| 参数 | 作用 | 默认 |
+|---|---|---|
+| `-o, --out` | 输出目录 | 与源文件同目录 |
+| `--no-recursive` | 不递归子目录 | 递归 |
+| `--template` | 重命名模板，见 4.6 | `{artist} - {title}` |
+| `--keep-name` | 保留原文件名，只换扩展名 | 关 |
+| `--conflict` | 重名处理：`suffix` / `skip` / `overwrite` | `suffix` |
+| `--no-tags` | 不写元数据 | 写 |
+| `--verify` | ffprobe/ffmpeg 校验输出可播（需 ffmpeg） | 关 |
+| `--transcode FMT` | 转码成 `mp3` / `flac` / `m4a` / `wav`（需 ffmpeg） | 不转码 |
+| `-k, --ekey` | 手动指定 EKey | — |
+| `-K, --keydb` | QQ 音乐密钥库或 EKey 文本 | 自动找 |
+| `--no-try-all` | 不逐个试密钥库里的密钥 | 会试 |
+| `--frida` | 无密钥时借运行中的 QQ 音乐客户端（Windows） | 关 |
+| `--kgg-keys` | 酷狗 `.kgg` 密钥库 | — |
+| `--delete-source` | 转换成功后删除加密源文件 | **关** |
+| `-q / -v` | 静音进度条 / 打印详细日志 | — |
+
+再加歌词、换格式、批量清目录的常见组合：
+
+```powershell
+# 转换 + 顺便抓歌词（双语），重名自动加序号
+python -m qmcstudio convert .\下载 -o .\out --lrc --lrc-translate
+
+# 歌词同时写进音频标签
+python -m qmcstudio convert .\下载 -o .\out --lrc --embed-lyric
+
+# 转成 mp3（给不支持 ogg/flac 的车机、播放器）
+python -m qmcstudio convert .\下载 -o .\out --transcode mp3
+
+# 只要文件名原样，别按标签改名
+python -m qmcstudio convert .\下载 -o .\out --keep-name
+
+# 静默批量（脚本里调用）：不显示进度条，只留最终统计
+python -m qmcstudio convert .\下载 -o .\out -q
+```
+
+### 4.4 命令行：酷狗
+
+```powershell
+# .kgm / .kgma / .vpr 完全免密钥，直接转
+python -m qmcstudio convert .\酷狗下载 -o .\out
+
+# .kgg 需要客户端密钥库（明文 kgg.key，含 ShareFileItems 表）
+python -m qmcstudio convert .\酷狗下载 -o .\out --kgg-keys D:\kgg.key
+
+# 想看 QQ 音乐密钥库里有什么（`keys` 只认 QQ 那几种表结构）
+python -m qmcstudio keys --limit 20
+```
+
+`.kgg` 的密钥库是另一套东西：明文 SQLite，表名 `ShareFileItems(EncryptionKeyId, EncryptionKey)`，
+用任意 SQLite 工具（DB Browser、`sqlite3` 命令行）就能看里面有哪些密钥 ID。
+
+手里如果是客户端加密状态的 `KGMusicV3.db`，需要先自己导出成明文——这里不做
+"看着能跑、结果不可信"的实现（原因见第 5 节末）。
+
+### 4.5 命令行：歌词
+
+```powershell
+# 只给已经转好的音频补歌词
+python -m qmcstudio lyrics apply D:\Music\out --translate
+
+# 搜歌词（默认 QQ 音乐，-s netease 换网易云，-n 改条数）
+python -m qmcstudio lyrics search "夜に駆ける" -n 10
+
+# 看某个 ID 的歌词 / 存成文件
+python -m qmcstudio lyrics show --id 003WFMXk4O5ywc --source qq
+python -m qmcstudio lyrics fetch --id 003WFMXk4O5ywc --source qq -o 夜に駆ける.lrc
+
+# 平台上没有歌词的歌：纯文本打轴 → 微调 → 挂到音频旁边
+python -m qmcstudio lyrics wrap 冷门歌词.txt -o 歌名.lrc --interval 2.5
+python -m qmcstudio lyrics shift 歌名.lrc --by -0.4
+python -m qmcstudio lyrics attach 歌名.flac 歌名.lrc --embed
+```
+
+### 4.6 输出文件名与重名
+
+输出名默认按 `--template` 从音频标签生成，可用字段：
+
+```
+{title} {artist} {album} {year} {track} {disc} {genre} {source} {index}
+```
+
+举例：模板 `{track}. {artist} - {title}` → `03. YOASOBI - 夜に駆ける.flac`。
+模板里的字段取不到值时变成空串（不会报错）；整名取完是空的话，回退成原文件名。
+
+模板只决定**文件名**，不能靠 `/`、`\` 建子目录——这两个字符会跟其它非法字符一样被换成 `_`
+（按 `\ / : * ? " < > |` 处理，行为与 Windows 资源管理器一致）。
+
+* Windows 非法字符（`\ / : * ? " < > |`）会被替换成 `_`，超长会截到 140 字符，
+  设备名（`CON`、`NUL` 等）前面补下划线。
+* 重名时按 `--conflict` 处理：`suffix`（默认，加 ` (2)`、` (3)`…）/ `skip`（跳过）/ `overwrite`（覆盖）。
+
+### 4.7 一次跑完的标准流程
+
+```powershell
+cd D:\Tools\MusicDownload
+
+# 1. 环境体检：Python / ffmpeg / frida / 密钥库 / 两个歌词源通不通
+python -m qmcstudio doctor
+
+# 2. 端到端自检，看到 10/10 再继续
+python -m qmcstudio selftest
+
+# 3. 先扫描，确认文件被识别成 qmc / ncm / kgm / vpr / kgg
+python -m qmcstudio scan "C:\Users\你\Music\VipSongsDownload"
+
+# 4. 转换 + 校验 + 抓双语歌词
+python -m qmcstudio convert "C:\Users\你\Music\VipSongsDownload" -o D:\Music\out --verify --lrc --lrc-translate
+
+# 5. 抽查几首能不能播
+ffprobe -hide_banner "D:\Music\out\YOASOBI - 夜に駆ける.flac"
+```
+
+确认结果都正常后，源目录里的加密文件可以自己决定要不要清理——
+本工具默认**不动**源文件（要删得显式加 `--delete-source`）。
+
+### 4.8 卡住了先看这几条
+
+| 症状 | 原因 | 处理 |
+|---|---|---|
+| `Address already in use` / 端口被占 | 上一次的 serve 没退干净 | `python -m qmcstudio serve --port 9000`，或先杀掉旧进程 |
+| 界面能开但按钮全是灰的 | 没扫描或目录里没有可转换文件 | 先点「① 扫描文件」；确认目录里真有 `.mflac`/`.ncm`/`.kgm` 之类 |
+| `NeedKeyError` | 文件尾部只有元数据、没有 EKey | 用 `-K` 指密钥库，或 Windows 上加 `--frida`，见第 5 节 |
+| 提示缺 ffmpeg | 勾了校验或转码但 PATH 里没有 | 按 3.4 装 ffmpeg，或取消勾选 |
+| 转换成功但播放器显示乱码 | 标签编码问题 | 换支持 UTF-8 ID3 的播放器；或 `--no-tags` 关掉重写 |
+| 歌词搜不到 | 平台没有版权方的歌词文本 | 见[附录 A](#附录-a搜不到歌词怎么办自己补歌词) 自己补 |
+
+---
+
+## 5. 密钥从哪来
 
 QMC v2 的流密码需要"主密钥"，主密钥又从 EKey 派生。工具按下面顺序找：
 
@@ -297,7 +571,7 @@ QMC v2 的流密码需要"主密钥"，主密钥又从 EKey 派生。工具按�
 
 ---
 
-## 5. 网页界面接口
+## 6. 网页界面接口
 
 `python -m qmcstudio serve [--port 8765] [--host 127.0.0.1] [--app-window]`
 
@@ -324,7 +598,7 @@ QMC v2 的流密码需要"主密钥"，主密钥又从 EKey 派生。工具按�
 
 ---
 
-## 6. 项目结构
+## 7. 项目结构
 
 ```
 qmcstudio/
@@ -353,7 +627,7 @@ tests/           单元测试（含与参考实现的差分校验）
 
 ---
 
-## 7. 性能
+## 8. 性能
 
 在开发机上实测（20–40 MB 的文件，纯 Python 实现，没有 C 扩展）：
 
@@ -369,10 +643,10 @@ tests/           单元测试（含与参考实现的差分校验）
 
 ---
 
-## 8. 测试
+## 9. 测试
 
 ```powershell
-# 全部离线测试（280 个）
+# 全部离线测试（291 个，其中 3 个联网用例默认 skip）
 python -m unittest discover -s tests -v
 
 # 连真实接口的歌词测试（可选）
@@ -392,10 +666,12 @@ $env:QMC_LIVE=1; python -m unittest tests.test_lyrics.TestLive -v
 * **界面**：JS 引用的每个元素/接口都真实存在；路径不写进内联 `onclick`。
 * **多语言**：三种语言每条文案都不缺、占位符一致；HTML/JS 里引用的每个词条键都真实存在
   （否则界面上会出现裸键名）。
+* **命令行**：`scan` 遇到"扩展名像酷狗、字节却不是"的文件时逐条报出解析失败，
+  不会让整条命令崩掉。
 
 ---
 
-## 9. 几个实现上的坑（踩过才有这条）
+## 10. 几个实现上的坑（踩过才有这条）
 
 * **v1 偏移不是简单取模**：`offset > 0x7FFF` 时先对 `0x7FFF` 取模再对 128 取模，
   所以第 `0x8000` 个字节用的密钥下标是 1。
@@ -414,7 +690,7 @@ $env:QMC_LIVE=1; python -m unittest tests.test_lyrics.TestLive -v
 
 ---
 
-## 10. 参考过的仓库与出处
+## 11. 参考过的仓库与出处
 
 开发过程中**实际访问/克隆/读过源码**的仓库（链接为原始地址）：
 
@@ -468,7 +744,7 @@ FLAC / MP3 的标签里同样能显示。所以只要把歌词放到文件旁边
 
 ---
 
-## 11. 免责声明
+## 12. 免责声明
 
 **本项目（含代码、文档、示例）仅供学习、研究与技术交流使用，禁止用于任何商业目的。**
 

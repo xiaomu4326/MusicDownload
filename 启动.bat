@@ -5,7 +5,7 @@ title QMC Studio
 
 where python >nul 2>nul
 if errorlevel 1 (
-  echo [x] 没找到 Python。请先安装 Python 3.10 或更新版本，安装时勾选 "Add python.exe to PATH"。
+  echo [x] 没找到 Python。请先安装 Python 3.9 或更新版本，安装时勾选 "Add python.exe to PATH"。
   pause
   exit /b 1
 )

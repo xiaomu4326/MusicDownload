@@ -195,8 +195,11 @@ def cmd_scan(args) -> int:
         if kind in ("kgm", "vpr", "kgg"):
             from . import kgm as kgm_mod
 
-            kg = kgm_mod.read_header(head, kind, total_size=path.stat().st_size)
-            note = kg.describe()
+            try:
+                kg = kgm_mod.read_header(head, kind, total_size=path.stat().st_size)
+                note = kg.describe()
+            except Exception as exc:  # noqa: BLE001 - 扩展名像酷狗但头部不是，如实说
+                note = f"头部无法解析：{exc}"
         elif kind == "qmc":
             from .container import parse_footer
 
