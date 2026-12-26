@@ -30,7 +30,7 @@ by a human.**
 | Generated | 2026-12-08, during a single continuous conversation |
 | Process | The operator stated requirements ("convert downloaded songs into playable formats + search lyrics", "refer to these two repos", "this exe seems to support Kugou, learn from it") → the model read public implementations, wrote code and tests, ran verification → the operator reviewed and decided to publish |
 | Algorithm sources | All from the **public repositories and public specifications** listed in [Section 11](#11-referenced-repositories); no closed-source binary was reverse engineered and no code was copied from those tools |
-| Code status | 291 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
+| Code status | 294 unit tests plus 10 end-to-end self-checks pass (`python -m unittest discover -s tests`, `python -m qmcstudio selftest`); that does not mean "definitely bug-free" — please open an issue if you find a problem |
 | License | [MIT + additional non-commercial terms](LICENSE) |
 
 In other words: **judge the code by the test suite and by your own ears**, not by how complete it looks.
@@ -670,7 +670,7 @@ The rule is "if C can do it, keep it out of a Python loop": XOR via big integers
 ## 9. Tests
 
 ```powershell
-# all offline tests (291; the 3 live-network cases skip by default)
+# all offline tests (294; the 3 live-network cases skip by default)
 python -m unittest discover -s tests -v
 
 # tests that hit the real lyric endpoints (optional)
@@ -719,6 +719,10 @@ What is covered:
 * **QQ Music's desktop search endpoint (`musicu.fcg` + `DoSearchForQQMusicDesktop`) now returns empty
   lists** because it requires a signature; the unsigned `smartbox_new.fcg` still works, so search goes
   through the suggestion endpoint.
+* **Frida's `File(path)` opens files through an ANSI narrow path on Windows**: asking the client to write
+  straight into a Chinese directory such as `F:\文档\...` fails with `No such file or directory` (the source
+  path goes through the UTF-16 `Open`, so a Japanese filename is fine). `frida_bridge.py` now stages
+  non-ASCII destinations to an ASCII-only temp file and `shutil.move`s it into place.
 
 ---
 

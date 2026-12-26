@@ -265,6 +265,10 @@ def decrypt_file(path: str | Path, out_path: str | Path, *, ekey: str | None = N
                     hint="请确认文件完整；如果是别的平台（如酷狗 KGM、酷我 KWM）的加密格式，"
                          "当前版本暂不支持",
                 )
+            if frida and plan.notes:
+                # 把 Frida 兜底为什么没成功带出来，否则用户只看到一句"没有密钥"
+                raise NeedKeyError(f"这个文件没有可直接用的密钥；Frida 兜底也没成功：{plan.notes[-1]}",
+                                   hint=_key_hint(plan))
             raise NeedKeyError("这个文件没有可直接用的密钥", hint=_key_hint(plan))
         cipher_obj = plan.cipher
 

@@ -26,7 +26,7 @@
 | 生成时间 | 2026-12-08，一次连续对话 |
 | 生成方式 | 操作者提出需求（"转换已下载歌曲的格式 + 搜索歌词"、"参考这两个仓库"、"这个 exe 好像支持酷狗，学习一下"）→ 模型读公开实现、写代码、写测试、跑验证 → 操作者审核并决定发布 |
 | 算法来源 | 全部来自下方 [第 11 节](#11-参考过的仓库与出处) 列出的**公开仓库与公开规范**；没有反编译任何闭源程序，也没有使用这些工具的代码 |
-| 代码状态 | 291 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
+| 代码状态 | 294 个单元测试 + 10 项端到端自检全部通过（`python -m unittest discover -s tests`、`python -m qmcstudio selftest`）；但这不等于"绝对没有 bug"，发现问题请开 issue |
 | 许可证 | [MIT 正文 + 非商业附加条款](LICENSE)（版权人：近江汐莉） |
 
 也就是说：**代码可信度请以测试和你自己的试听为准**，不要因为"看起来完整"就假设它一定正确。
@@ -646,7 +646,7 @@ tests/           单元测试（含与参考实现的差分校验）
 ## 9. 测试
 
 ```powershell
-# 全部离线测试（291 个，其中 3 个联网用例默认 skip）
+# 全部离线测试（294 个，其中 3 个联网用例默认 skip）
 python -m unittest discover -s tests -v
 
 # 连真实接口的歌词测试（可选）
@@ -687,6 +687,9 @@ $env:QMC_LIVE=1; python -m unittest tests.test_lyrics.TestLive -v
 * **Frida 17 里顶层调 `Module.*` 会吞掉 `rpc.exports`**，注入脚本必须惰性初始化。
 * **QQ 音乐的桌面搜索接口（`musicu.fcg` + `DoSearchForQQMusicDesktop`）现在返回空列表**，
   需要签名；不带签名的 `smartbox_new.fcg` 仍然可用，所以搜索走联想接口。
+* **Frida 的 `File(path)` 在 Windows 上按 ANSI 窄路径打开文件**：直接让它写 `F:\文档\...` 这种中文目录会报
+  `No such file or directory`（源文件走的是 UTF-16 的 `Open`，所以日文文件名没事）。`frida_bridge.py`
+  现在把非 ASCII 的输出路径先落到纯 ASCII 临时文件，再由 Python `shutil.move` 到最终位置。
 
 ---
 

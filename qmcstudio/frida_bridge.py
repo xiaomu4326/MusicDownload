@@ -14,6 +14,7 @@ QQ 音乐客户端替我们解密——它本来就能播这些文件。
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,26 @@ from pathlib import Path
 
 _HOOK_JS = Path(__file__).with_name("frida_hook.js")
 PROCESS_NAMES = ("QQMusic.exe", "QQMusic")
+
+
+def needs_staging(dst: str | Path) -> bool:
+    """目标路径是否含非 ASCII 字符（Frida 的 File API 在 Windows 上按 ANSI 窄字符
+    解释路径，中文/日文目录会报 "No such file or directory"）。"""
+    return not str(dst).isascii()
+
+
+def _ascii_temp_dir() -> str:
+    """找一个纯 ASCII、可写的目录给客户端进程写临时文件。"""
+    candidates = [
+        tempfile.gettempdir(),
+        os.environ.get("PUBLIC"),
+        os.environ.get("ProgramData"),
+        os.environ.get("SystemRoot"),
+    ]
+    for cand in candidates:
+        if cand and str(cand).isascii() and os.path.isdir(cand):
+            return str(cand)
+    raise RuntimeError("找不到纯 ASCII 的临时目录，客户端无法写出解密结果")
 
 
 def _import_frida():
@@ -83,6 +104,18 @@ def decrypt_file(src: str | Path, dst: str | Path, *, timeout: float = 180.0) ->
     src_str = str(Path(src).resolve())
     dst_str = str(dst.resolve())
 
+    # Frida 的 File(path) 在 Windows 上走 ANSI 窄路径：中文/日文输出目录会 ENOENT。
+    # 源文件路径是用 allocUtf16String 传给客户端的（UTF-16），没问题；
+    # 只有"客户端落盘的目标路径"需要先落到纯 ASCII 临时文件，再由 Python 搬到最终位置。
+    staging: Path | None = None
+    script_dst = dst_str
+    if needs_staging(dst):
+        handle, staging_name = tempfile.mkstemp(prefix="qmc_frida_", suffix=".bin",
+                                                dir=_ascii_temp_dir())
+        os.close(handle)
+        staging = Path(staging_name)
+        script_dst = str(staging)
+
     device = frida.get_local_device()
     session = None
     try:
@@ -97,11 +130,19 @@ def decrypt_file(src: str | Path, dst: str | Path, *, timeout: float = 180.0) ->
 
         script.on("message", on_message)
         script.load()
-        size = script.exports_sync.decrypt(src_str, dst_str)
+        size = script.exports_sync.decrypt(src_str, script_dst)
         if errors:
             raise RuntimeError("；".join(errors))
+        if staging is not None:
+            shutil.move(str(staging), str(dst))
+            staging = None
         return int(size or 0)
     finally:
+        if staging is not None:
+            try:
+                staging.unlink()
+            except OSError:
+                pass
         if session is not None:
             try:
                 session.detach()
